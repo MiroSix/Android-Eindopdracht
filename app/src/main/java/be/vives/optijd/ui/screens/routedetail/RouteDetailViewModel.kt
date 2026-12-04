@@ -12,10 +12,15 @@ import be.vives.optijd.R
 import be.vives.optijd.data.repository.JourneyRepository
 import be.vives.optijd.data.repository.RouteRepository
 import be.vives.optijd.data.repository.TripObservationRepository
+import be.vives.optijd.data.repository.WeatherRepository
+import be.vives.optijd.data.settings.SettingsRepository
+import be.vives.optijd.domain.model.HourlyWeather
 import be.vives.optijd.domain.model.Journey
 import be.vives.optijd.domain.model.Route
+import be.vives.optijd.domain.risk.DepartureRisk
 import be.vives.optijd.domain.risk.Reliability
 import be.vives.optijd.domain.risk.ReliabilityCalculator
+import be.vives.optijd.domain.usecase.GetSafestDepartureUseCase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.Flow
@@ -41,8 +46,10 @@ data class RouteDetailUiState(
     /** Null when there are too few Trip Observations; [observationCount] says how many there are. */
     val reliability: Reliability? = null,
     val observationCount: Int = 0,
-    /** Null until Journeys were loaded once. */
-    val journeys: List<Journey>? = null,
+    /** The live Journeys with their Transfer Risk; null until Journeys were loaded once. */
+    val departures: List<DepartureRisk>? = null,
+    /** The Departure with the lowest Transfer Risk, highlighted in the list; null when none has a risk. */
+    val safest: DepartureRisk? = null,
     val isRefreshing: Boolean = false,
     /** The last refresh failed and there is no list to show. */
     val loadFailed: Boolean = false,
@@ -52,6 +59,8 @@ data class RouteDetailUiState(
 /** The live part of the state, which is not in Room (ADR 0001). */
 private data class LiveState(
     val journeys: List<Journey>? = null,
+    /** Weather in the hour of each Journey at the departure Station; missing = unknown. */
+    val forecasts: Map<Journey, HourlyWeather?> = emptyMap(),
     val isRefreshing: Boolean = false,
     val loadFailed: Boolean = false,
     @param:StringRes val message: Int? = null,
@@ -59,8 +68,9 @@ private data class LiveState(
 
 /**
  * Route Detail (spec 04 screen 4): the Route and its Reliability come from Room and work offline;
- * live Journeys come from iRail and are refreshed on open (when online) and on request.
- * Transfer Risk per Departure is added with the risk engine (spec 03).
+ * live Journeys come from iRail and are refreshed on open (when online) and on request. After a
+ * refresh the forecast is loaded and the risk engine gives each Departure its Transfer Risk; it is
+ * recomputed whenever the Log or the minimum transfer time changes.
  */
 class RouteDetailViewModel(
     private val routeId: Long,
@@ -68,7 +78,10 @@ class RouteDetailViewModel(
     private val routeRepository: RouteRepository,
     tripObservationRepository: TripObservationRepository,
     private val journeyRepository: JourneyRepository,
+    private val weatherRepository: WeatherRepository,
+    settingsRepository: SettingsRepository,
     reliabilityCalculator: ReliabilityCalculator,
+    getSafestDeparture: GetSafestDepartureUseCase,
     private val isOnline: Flow<Boolean>,
 ) : ViewModel() {
 
@@ -82,7 +95,10 @@ class RouteDetailViewModel(
         tripObservationRepository.observeForRoute(userId, routeId),
         isOnline,
         live,
-    ) { route, observations, online, live ->
+        settingsRepository.settings,
+    ) { route, observations, online, live, settings ->
+        val result = if (route == null || live.journeys == null) null
+        else getSafestDeparture(route, live.journeys, observations, { live.forecasts[it] }, settings.minTransferMinutes)
         RouteDetailUiState(
             isLoading = false,
             route = route,
@@ -90,7 +106,8 @@ class RouteDetailViewModel(
             isOffline = !online,
             reliability = reliabilityCalculator.calculate(observations),
             observationCount = observations.size,
-            journeys = live.journeys,
+            departures = result?.risks,
+            safest = result?.safest,
             isRefreshing = live.isRefreshing,
             loadFailed = live.loadFailed,
             message = live.message,
@@ -119,16 +136,18 @@ class RouteDetailViewModel(
         }
     }
 
-    /** Loads the next Journeys from iRail. Does nothing while offline or already refreshing. */
+    /**
+     * Loads the next Journeys from iRail and the weather at their departure. Does nothing while
+     * offline or already refreshing.
+     */
     fun refresh() {
         if (refreshJob?.isActive == true) return
         refreshJob = viewModelScope.launch {
             val route = routeRepository.observeRoute(userId, routeId).first() ?: return@launch
             if (!isOnline.first()) return@launch
             live.update { it.copy(isRefreshing = true) }
-            try {
-                val journeys = journeyRepository.refresh(route)
-                live.update { it.copy(journeys = journeys, isRefreshing = false, loadFailed = false) }
+            val journeys = try {
+                journeyRepository.refresh(route)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -136,7 +155,28 @@ class RouteDetailViewModel(
                 live.update {
                     it.copy(isRefreshing = false, loadFailed = it.journeys == null, message = R.string.error_departures)
                 }
+                return@launch
             }
+            // Show the Departures right away; the weather (optional) follows and then refines the risks.
+            live.update { it.copy(journeys = journeys, forecasts = emptyMap(), isRefreshing = false, loadFailed = false) }
+            val forecasts = loadForecasts(route, journeys)
+            live.update { it.copy(forecasts = forecasts) }
+        }
+    }
+
+    /**
+     * The weather in the hour of each Journey at the departure Station (one Open-Meteo call, the
+     * repository caches it). Weather is optional: on an error the risk is computed without it.
+     * A Direct Route has no Transfer Risk, so it needs no weather.
+     */
+    private suspend fun loadForecasts(route: Route, journeys: List<Journey>): Map<Journey, HourlyWeather?> {
+        if (route.isDirect) return emptyMap()
+        return try {
+            journeys.associateWith { weatherRepository.weatherAt(route.from, it.scheduledDeparture) }
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            emptyMap()
         }
     }
 
@@ -154,7 +194,10 @@ class RouteDetailViewModel(
                     routeRepository = container.routeRepository,
                     tripObservationRepository = container.tripObservationRepository,
                     journeyRepository = container.journeyRepository,
+                    weatherRepository = container.weatherRepository,
+                    settingsRepository = container.settingsRepository,
                     reliabilityCalculator = ReliabilityCalculator(),
+                    getSafestDeparture = container.getSafestDeparture,
                     isOnline = container.isOnline,
                 )
             }

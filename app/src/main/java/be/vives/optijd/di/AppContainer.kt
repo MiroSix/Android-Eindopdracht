@@ -25,6 +25,11 @@ import be.vives.optijd.data.repository.WeatherRepository
 import be.vives.optijd.data.repository.WeatherRepositoryImpl
 import be.vives.optijd.data.settings.SettingsRepository
 import be.vives.optijd.data.settings.SettingsRepositoryImpl
+import be.vives.optijd.domain.risk.ChronicLatenessCalculator
+import be.vives.optijd.domain.risk.LiveDelayEstimator
+import be.vives.optijd.domain.risk.TransferRiskCalculator
+import be.vives.optijd.domain.risk.WeatherImpactCalculator
+import be.vives.optijd.domain.usecase.GetSafestDepartureUseCase
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import com.squareup.moshi.Moshi
@@ -80,4 +85,15 @@ class AppContainer(context: Context) {
 
     /** True while the device has a working internet connection. */
     val isOnline: Flow<Boolean> = ConnectivityObserver(context.applicationContext).isOnline
+
+    /** The risk engine (spec 03): pure domain classes, shared by Route Detail and Insights. */
+    val getSafestDeparture: GetSafestDepartureUseCase = TransferRiskCalculator().let { transferRisk ->
+        GetSafestDepartureUseCase(
+            transferRisk = transferRisk,
+            weather = WeatherImpactCalculator(),
+            live = LiveDelayEstimator(transferRisk),
+            chronic = ChronicLatenessCalculator(),
+            clock = clock,
+        )
+    }
 }

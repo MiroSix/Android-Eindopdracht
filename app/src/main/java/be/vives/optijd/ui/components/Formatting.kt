@@ -53,3 +53,11 @@ fun dayName(day: DayOfWeek): String = stringResource(
         DayOfWeek.SUNDAY -> R.string.day_sun
     },
 )
+
+/** The hour slot of a Departure in Belgian time, as used by the risk engine: "07:00–07:59". */
+@Composable
+@ReadOnlyComposable
+fun hourSlotText(instant: Instant): String {
+    val hour = instant.atZone(BRUSSELS).hour
+    return stringResource(R.string.time_range, formatTime(LocalTime.of(hour, 0)), formatTime(LocalTime.of(hour, 59)))
+}

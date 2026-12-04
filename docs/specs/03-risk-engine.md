@@ -17,9 +17,9 @@ All classes in `domain/risk` and `domain/usecase` are pure Kotlin, take their in
 **Missed (for a historical observation, against the current margin, with weather shift `Δ`):**
 `missed = cancelled || (d1 + Δ − d2 > margin)`
 
-Observations of a transfer Route with null `d2` are ignored.
+Observations of a transfer Route with null `d2` are ignored, except cancelled ones: a cancelled train is a Missed Transfer whatever the delays (`missed` does not need `d2` then).
 
-**Recency weight:** `w = 0.5^(ageDays / HALF_LIFE_DAYS)`, `HALF_LIFE_DAYS = 30`, `ageDays` = days between observation's `scheduledDeparture` and now (fractional). The half-life is a constructor parameter (tests use `Double.POSITIVE_INFINITY` → all weights 1).
+**Recency weight:** `w = 0.5^(ageDays / HALF_LIFE_DAYS)`, `HALF_LIFE_DAYS = 30`, `ageDays` = days between observation's `scheduledDeparture` and now (fractional, at least 0 so a mistyped future date never weighs more than a new observation). The half-life is a constructor parameter (tests use `Double.POSITIVE_INFINITY` → all weights 1).
 
 **Smoothed probability:** `P = (Σ w·missed + 1) / (Σ w + 2)`.
 
@@ -34,7 +34,7 @@ sealed interface StepResult {
     data class Applied(val probability: Double, val sampleSize: Int, val detail: StepDetail) : StepResult
     data class Skipped(val reason: SkipReason, val sampleSize: Int) : StepResult
 }
-enum class SkipReason { TOO_LITTLE_DATA, NO_BAD_WEATHER_FORECAST, NO_WEATHER_DATA, NO_LIVE_DATA }
+enum class SkipReason { TOO_LITTLE_DATA, NO_BAD_WEATHER_FORECAST, NO_WEATHER_DATA }
 
 data class RiskBreakdown(
     val basic: StepResult,          // step 1
@@ -46,7 +46,9 @@ data class RiskBreakdown(
 data class DepartureRisk(val journey: Journey, val breakdown: RiskBreakdown?)  // breakdown null for Direct Route
 ```
 
-`StepDetail` is a small sealed class holding the step-specific numbers the Insights screen displays.
+`StepDetail` is a small sealed interface holding the step-specific numbers the Insights screen displays: `Basic(margin)`, `Weather(category, delta)`, `Live(liveDelay, alpha, similarCount)`, `Chronic(c, pTrain, pRoute)`.
+
+`Applied.probability` is the step's **own** number: step 1 and 2 `P` of the slot (step 2 with the shift), step 3 `P_live`, step 4 `pTrain`. The combination happens only in `finalRisk`. Every live Journey has a departure delay, so step 3 has no "no live data" case.
 
 ## Step 1 — `TransferRiskCalculator`
 
@@ -66,20 +68,22 @@ Categories (from an `HourlyWeather`):
 
 "Good weather" = none of the categories.
 
-`fun deltaFor(category, routeObservations): Double` — over **all** observations of the Route that have weather data:
+`fun deltaFor(category, routeObservations): Double` — over **all** observations of the Route that have weather data (at least one of the three weather values; a missing value never makes a category):
 `Δ = mean(d1 | category) − mean(d1 | good weather)`, clamped to ≥ 0. Returns 0 if either group has < 5 observations.
 
 `fun weatherShift(forecast: HourlyWeather?, routeObservations): Pair<WeatherCategory?, Double>` — the forecast's categories, take the **largest** Δ (not the sum).
 
+`fun sampleSize(category, routeObservations): Int` — the smaller of the two groups; Δ needs it ≥ 5. The use case uses it to tell "too little data" apart from "bad weather made no difference" (Δ clamped to 0 with enough data → `Applied` with Δ = 0).
+
 Step 2 result:
 - forecast null → `Skipped(NO_WEATHER_DATA)`, P_hist = step 1
 - no bad-weather category forecast → `Skipped(NO_BAD_WEATHER_FORECAST)`, P_hist = step 1
-- bad weather but Δ = 0 because of too little data → `Skipped(TOO_LITTLE_DATA)`, P_hist = step 1
+- bad weather but every forecast category has `sampleSize` < 5 → `Skipped(TOO_LITTLE_DATA, largest sampleSize)`, P_hist = step 1
 - otherwise `Applied`: `basicRisk(slotObservations, margin, shift = Δ)`; P_hist = this value
 
 ## Step 3 — `LiveDelayEstimator`
 
-Input: Journey's live `departureDelay`, minutes until departure `t`, all observations of the Route.
+Input: Journey's live `departureDelay`, minutes `t` from now until the **scheduled** departure, all observations of the Route.
 
 - Similar = observations with `|departureDelay − liveDelay| ≤ 1`. Fewer than 5 → `Skipped(TOO_LITTLE_DATA)`, `α = 0`.
 - `P_live` = smoothed weighted probability of `missed` (no weather shift) over the similar observations.

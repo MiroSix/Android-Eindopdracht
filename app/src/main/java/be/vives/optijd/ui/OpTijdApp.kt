@@ -142,11 +142,16 @@ fun OpTijdApp(authRepository: AuthRepository) {
                         onBack = { backStack.removeLastOrNull() },
                         onEdit = { backStack.add(RouteEditor(key.routeId)) },
                         onInsights = { backStack.add(Insights(key.routeId)) },
+                        onOpenDeparture = { journey ->
+                            backStack.add(Insights(key.routeId, journey.vehicleId, journey.scheduledDeparture.toEpochMilli()))
+                        },
                     )
                 }
                 entry<Insights> { key ->
                     InsightsScreen(
-                        viewModel = viewModel(factory = InsightsViewModel.factory(key.routeId, uid)),
+                        viewModel = viewModel(
+                            factory = InsightsViewModel.factory(key.routeId, uid, key.vehicleId, key.scheduledDeparture),
+                        ),
                         onBack = { backStack.removeLastOrNull() },
                     )
                 }

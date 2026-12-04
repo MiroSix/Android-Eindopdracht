@@ -113,6 +113,7 @@
     <string name="departure_train_platform">%1$s · spoor %2$s</string>
     <string name="departure_transfer">Overstap %1$s · %2$s</string>
     <string name="cancelled">Afgeschaft</string>
+    <string name="safest_departure">Veiligste keuze</string>
 
     <!-- Reliability card (screens 4 and 7) -->
     <string name="reliability_title">Betrouwbaarheid</string>
@@ -126,6 +127,30 @@
 
     <!-- Insights (screen 7) -->
     <string name="insights_title">Inzichten</string>
+    <string name="insights_departure_unavailable">Dit vertrek staat niet (meer) in de live lijst. Vernieuw de vertrekken van het traject om het overstaprisico te zien.</string>
+
+    <!-- Risk card and the four steps of the risk engine (screen 7, spec 03) -->
+    <string name="risk_title">Overstaprisico</string>
+    <string name="risk_too_little">Te weinig gegevens om te voorspellen</string>
+    <string name="risk_step_basic">1. Historiek van dit uur</string>
+    <string name="risk_step_weather">2. Weer</string>
+    <string name="risk_step_live">3. Live vertraging</string>
+    <string name="risk_step_chronic">4. Deze trein</string>
+    <string name="risk_basic_explanation">Gemiste overstappen tussen %1$s bij %2$d min marge</string>
+    <string name="risk_weather_explanation">%1$s voorspeld: historische vertraging +%2$.1f min</string>
+    <string name="weather_rain">Regen</string>
+    <string name="weather_wind">Rukwinden</string>
+    <string name="weather_frost">Vorst</string>
+    <string name="risk_live_explanation">Vertrekt nu met %1$s vertraging; dat weegt %2$d%% mee</string>
+    <string name="risk_chronic_explanation">%1$s was te laat in %2$d%% van de laatste ritten, het traject in %3$d%%: risico +%4$d%%</string>
+    <string name="risk_skipped_too_little">Overgeslagen: te weinig gegevens (%1$s)</string>
+    <string name="risk_skipped_no_bad_weather">Overgeslagen: geen slecht weer voorspeld</string>
+    <string name="risk_skipped_no_weather">Overgeslagen: geen weersvoorspelling beschikbaar</string>
+    <string name="risk_skipped_value">–</string>
+    <plurals name="trips_count">
+        <item quantity="one">%1$d rit</item>
+        <item quantity="other">%1$d ritten</item>
+    </plurals>
 
     <!-- Log (screen 5) -->
     <string name="log_title">Logboek</string>

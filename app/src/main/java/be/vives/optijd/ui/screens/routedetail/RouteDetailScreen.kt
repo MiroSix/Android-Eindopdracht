@@ -31,6 +31,7 @@ import be.vives.optijd.R
 import be.vives.optijd.domain.model.Journey
 import be.vives.optijd.domain.model.Route
 import be.vives.optijd.domain.model.Station
+import be.vives.optijd.domain.risk.DepartureRisk
 import be.vives.optijd.domain.risk.Reliability
 import be.vives.optijd.ui.components.DepartureRow
 import be.vives.optijd.ui.components.ErrorView
@@ -53,6 +54,7 @@ fun RouteDetailScreen(
     onBack: () -> Unit,
     onEdit: () -> Unit,
     onInsights: () -> Unit,
+    onOpenDeparture: (Journey) -> Unit,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -86,17 +88,22 @@ fun RouteDetailScreen(
         RouteDetailContent(
             state = state,
             onInsights = onInsights,
+            onOpenDeparture = onOpenDeparture,
             onRetry = viewModel::refresh,
             modifier = Modifier.padding(innerPadding),
         )
     }
 }
 
-/** Stateless Route Detail: Reliability (from Room) followed by the live Journeys. */
+/**
+ * Stateless Route Detail: Reliability (from Room) followed by the live Journeys, each with its
+ * Transfer Risk on a transfer Route. Tapping a Journey opens its risk breakdown.
+ */
 @Composable
 fun RouteDetailContent(
     state: RouteDetailUiState,
     onInsights: () -> Unit,
+    onOpenDeparture: (Journey) -> Unit,
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -125,28 +132,34 @@ fun RouteDetailContent(
                 item {
                     Text(text = stringResource(R.string.departures_title), style = typography.heading, color = colors.text)
                 }
-                val journeys = state.journeys
+                val departures = state.departures
+                val showRisk = state.route?.isDirect == false
                 when {
                     // Live data needs the network (ADR 0001): offline there is no list at all.
                     state.isOffline -> item {
                         StateView(icon = Icons.Rounded.CloudOff, message = stringResource(R.string.departures_offline))
                     }
-                    journeys == null && state.loadFailed -> item {
+                    departures == null && state.loadFailed -> item {
                         ErrorView(message = stringResource(R.string.error_departures), onRetry = onRetry)
                     }
-                    journeys == null -> item {
+                    departures == null -> item {
                         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
                             CircularProgressIndicator(color = colors.text)
                         }
                     }
-                    journeys.isEmpty() -> item {
+                    departures.isEmpty() -> item {
                         Text(text = stringResource(R.string.departures_empty), style = typography.body, color = colors.textSecondary)
                     }
                     // No key: two Journeys can share their first train (different connecting trains).
-                    // Rows are not tappable yet; tapping opens the Transfer Risk of a Departure, which
-                    // comes with the risk engine (spec 03).
-                    else -> items(journeys) { journey ->
-                        DepartureRow(journey = journey)
+                    else -> items(departures) { departure ->
+                        DepartureRow(
+                            journey = departure.journey,
+                            showRisk = showRisk,
+                            risk = departure.breakdown?.finalRisk,
+                            // Identity, not equality: only this one row is the Safest Departure.
+                            isSafest = departure === state.safest,
+                            onClick = { onOpenDeparture(departure.journey) },
+                        )
                     }
                 }
             }
@@ -167,13 +180,14 @@ private fun RouteDetailContentPreview() {
                 ),
                 reliability = Reliability(0.72, 2.4, 7, 0.04, 24),
                 observationCount = 24,
-                journeys = listOf(
+                departures = listOf(
                     Journey("IC1832", Instant.parse("2026-12-04T06:42:00Z"), 3, "5", false, 3),
                     Journey("IC2034", Instant.parse("2026-12-04T07:12:00Z"), 0, "6", false, 0),
                     Journey("IC1834", Instant.parse("2026-12-04T07:42:00Z"), 0, null, true, 0),
-                ),
+                ).map { DepartureRisk(it, breakdown = null) },
             ),
             onInsights = {},
+            onOpenDeparture = {},
             onRetry = {},
         )
     }
@@ -186,6 +200,7 @@ private fun RouteDetailContentOfflinePreview() {
         RouteDetailContent(
             state = RouteDetailUiState(isLoading = false, isOffline = true, observationCount = 2),
             onInsights = {},
+            onOpenDeparture = {},
             onRetry = {},
         )
     }
