@@ -1,0 +1,34 @@
+# --- Secrets: never commit (public repository) ---
+google-services.json
+local.properties
+secrets.properties
+*.env
+.env*
+*.jks
+*.keystore
+keystore.properties
+*.p12
+*.pem
+service-account*.json
+
+# --- Gradle / build ---
+.gradle/
+build/
+*/build/
+captures/
+.externalNativeBuild/
+.cxx/
+*.apk
+*.aab
+
+# --- Android Studio / IntelliJ ---
+.idea/
+*.iml
+.kotlin/
+
+# --- Claude Code local settings ---
+.claude/settings.local.json
+
+# --- OS ---
+.DS_Store
+Thumbs.db
