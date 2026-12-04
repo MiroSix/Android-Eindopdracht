@@ -55,7 +55,12 @@ Shared by all users. Filled from iRail `/stations` (see 02).
 | `recordedAt` | `Long` | epoch millis when saved |
 | `isManual` | `Boolean` | true if entered via the editor |
 
-Unique index on `(routeId, vehicleId, scheduledDeparture)`; worker inserts with `OnConflictStrategy.REPLACE` semantics via `@Upsert`.
+Unique index on `(routeId, vehicleId, scheduledDeparture)`. **On a collision the existing row wins:**
+- The worker uses `insertAll` with `OnConflictStrategy.IGNORE`: a rerun creates no duplicates and never overwrites a manually entered or edited observation.
+- The editor uses `insert` (new) / `update` (existing) without a conflict strategy; a collision throws `SQLiteConstraintException`, which `TripObservationRepository.save` turns into `false` so the editor can show an error.
+- (`@Upsert` / REPLACE are not used here: `@Upsert` updates by primary key, so a new row with id 0 would silently keep the old values; REPLACE would delete manual edits.) `StationDao.upsertAll` does use `@Upsert`, because REPLACE deletes the old row first, which the `RESTRICT` foreign key forbids for Stations in use.
+
+**User scoping:** every Route query has `userId = :userId`; every Trip Observation query joins `routes` and filters on `routes.userId`. An id of another user's Route or observation (e.g. left over after switching accounts) reads as "not found" and is never changed or deleted.
 
 **`missedTransfer` at save time** = `cancelled || (arrivalDelay − connectingDepartureDelay > transferTime − m)` with the current setting `m`. It is shown in the Log only; the risk engine always re-evaluates against the current margin (see 03).
 
@@ -69,17 +74,19 @@ Unique index on `(routeId, vehicleId, scheduledDeparture)`; worker inserts with 
 
 `RouteDao`
 - `fun observeForUser(userId: String): Flow<List<RouteWithStations>>` (`@Transaction`, `@Relation` to the 3 stations)
-- `fun observeById(id: Long): Flow<RouteWithStations?>`
+- `fun observeById(id: Long, userId: String): Flow<RouteWithStations?>`
 - `suspend fun getForUser(userId: String): List<RouteWithStations>` (worker)
-- `suspend fun insert(route: RouteEntity): Long`, `update`, `delete`
+- `suspend fun insert(route: RouteEntity): Long`
+- `suspend fun updateDetails(route: RouteEntity): Int`: updates only the user-editable columns `WHERE id AND userId`. `lastLoggedDate` is left out, so an editor holding an older copy cannot undo the worker.
+- `suspend fun delete(id: Long, userId: String): Int`
 - `suspend fun setLastLoggedDate(id: Long, epochDay: Long)`
 
 `TripObservationDao`
-- `fun observeForUser(userId: String, routeId: Long?): Flow<List<TripObservationWithRoute>>` — join routes on userId; `routeId` null = all; ordered by `scheduledDeparture DESC`
-- `fun observeForRoute(routeId: Long): Flow<List<TripObservationEntity>>`
-- `suspend fun getForRoute(routeId: Long): List<TripObservationEntity>`
-- `suspend fun getById(id: Long): TripObservationEntity?`
-- `suspend fun upsert(o: TripObservationEntity)`, `suspend fun upsertAll(list)`, `suspend fun delete(o)`
+- `fun observeForUser(userId: String, routeId: Long?): Flow<List<TripObservationEntity>>` — join routes on userId (scoping only); `routeId` null = all; ordered by `scheduledDeparture DESC`. The Log looks up Route labels from the Routes it already observes for its filter chips.
+- `fun observeForRoute(routeId: Long, userId: String): Flow<List<TripObservationEntity>>`
+- `suspend fun getForRoute(routeId: Long, userId: String): List<TripObservationEntity>`
+- `suspend fun getById(id: Long, userId: String): TripObservationEntity?`
+- `suspend fun insert(o): Long`, `suspend fun update(o)` (editor), `suspend fun insertAll(list)` (worker, IGNORE), `suspend fun delete(id: Long, userId: String): Int`
 
 All writes are `suspend`, all reads for UI are `Flow`.
 
@@ -88,8 +95,9 @@ All writes are `suspend`, all reads for UI are `Flow`.
 Plain Kotlin data classes; mappers `toDomain()` / `toEntity()` live in `data/local`.
 
 - `Station(id, name, lat, lon)`
-- `Route(id, label, from: Station, to: Station, transfer: Station?, travelDays: Set<DayOfWeek>, windowStart: LocalTime, windowEnd: LocalTime)` with `val isDirect get() = transfer == null`
-- `TripObservation(...)` mirroring the entity with `Instant` / `Int` minutes
+- `Route(id, label, from: Station, to: Station, transfer: Station?, travelDays: Set<DayOfWeek>, windowStart: LocalTime, windowEnd: LocalTime, lastLoggedDate: LocalDate?)` with `val isDirect get() = transfer == null`. The owner is not part of the model: `toEntity(userId)` takes it as a parameter.
+- `TripObservation(...)` mirroring the entity (including `routeId`) with `Instant` / `Int` minutes
+- `Settings(minTransferMinutes, autoLoggingEnabled, stationsFetchedAt)`
 - `Journey` — live, not persisted: `vehicleId`, `scheduledDeparture: Instant`, `departureDelay`, `platform`, `cancelled`, and for transfer Journeys `arrivalAtTransfer: Instant`, `arrivalDelay`, `connectingVehicleId`, `connectingDeparture: Instant`, `connectingDepartureDelay`, `connectingCancelled`; derived `transferTime` (minutes between scheduled arrival and connecting departure)
 - `HourlyWeather(time: Instant, temperature, precipitation, windGusts)`
 
@@ -110,8 +118,8 @@ Exposes `val settings: Flow<Settings>` and `suspend fun setMinTransfer(..)`, `se
 | Repository | Responsibility |
 |---|---|
 | `StationRepository` | `search(query)`, `ensureStationsCached()` — fetch `/stations` when table empty or `stations_fetched_at` older than 30 days |
-| `RouteRepository` | CRUD + observe Routes for the current user |
-| `TripObservationRepository` | CRUD + observe Trip Observations; `getForRoute` for calculations |
+| `RouteRepository` | CRUD + observe Routes; every method that lists or writes Routes takes the `userId` (ViewModels get it from `AuthRepository`, see 05) |
+| `TripObservationRepository` | CRUD + observe Trip Observations (`observeForUser(userId, routeId?)` for the Log); `getForRoute` for calculations |
 | `JourneyRepository` | live Journeys from iRail for a Route; keeps the last result per routeId in memory (`Map`) so Insights can reuse it |
 | `WeatherRepository` | hourly forecast / past weather from Open-Meteo for a coordinate |
 | `SettingsRepository` | see above |

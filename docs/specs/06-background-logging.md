@@ -19,7 +19,7 @@ For the logged-in user (no user → `Result.success()` and stop):
    - `windowEnd(d) + 2 h ≤ now` (all trains have arrived).
 2. Fetch Journeys: `/connections` from `windowStart(d)`, `results = 6`. If the last Journey still departs before `windowEnd`, request again from that Journey's departure + 1 min. Stop when past the window or after 5 requests. Keep Journeys departing within `[windowStart, windowEnd]`.
 3. Fetch weather once per Route and date at the departure station (`past_days = 1`) and take the hour of each Journey's departure.
-4. Map each Journey to a `TripObservation` (`isManual = false`, `missedTransfer` computed with current `m`) and `upsertAll` (unique key prevents duplicates).
+4. Map each Journey to a `TripObservation` (`isManual = false`, `missedTransfer` computed with current `m`) and `insertAll` (unique key + IGNORE: no duplicates, and an existing manual or edited observation is kept).
 5. Set `lastLoggedDate = d`.
 
 - iRail calls are sequential with a `delay(400)` between them (≤ 3 req/s).

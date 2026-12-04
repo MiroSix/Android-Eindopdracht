@@ -35,7 +35,7 @@ Terminology follows [GLOSSARY.md](../../GLOSSARY.md). Decisions with lasting imp
 | Extra | Firebase App Check (Play Integrity / debug provider) |
 | Tests | JUnit 4, kotlinx-coroutines-test, Turbine, hand-written fakes, MockWebServer, Kover |
 | Build | Gradle Kotlin DSL, version catalog `libs.versions.toml`, single `app` module |
-| SDK | minSdk 26, targetSdk / compileSdk 36 |
+| SDK | minSdk 26, targetSdk 36, compileSdk 37.2 (the latest stable AndroidX libraries require compileSdk ≥ 37.1) |
 
 Use the latest stable versions at project start; pin them in the version catalog.
 
