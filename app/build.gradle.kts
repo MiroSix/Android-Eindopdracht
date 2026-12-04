@@ -38,6 +38,8 @@ android {
     }
     buildFeatures {
         compose = true
+        // BuildConfig.VERSION_NAME is shown on the Settings screen.
+        buildConfig = true
     }
     // Firebase exception constructors call android.text.TextUtils, which is only a stub in local
     // unit tests. With default values the LoginViewModel tests can create those exceptions.

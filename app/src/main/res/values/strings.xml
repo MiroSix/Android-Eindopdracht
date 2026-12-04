@@ -36,7 +36,142 @@
     <string name="login_error_unknown">Er ging iets mis. Probeer het opnieuw.</string>
     <string name="login_reset_mail_sent">Als er een account bestaat voor dit e-mailadres, is er een mail verstuurd om je wachtwoord te herstellen.</string>
 
-    <!-- Account (shown on Settings, spec 04 screen 8) -->
+    <!-- Navigation (spec 04) -->
+    <string name="tab_routes">Trajecten</string>
+    <string name="tab_log">Logboek</string>
+    <string name="tab_settings">Instellingen</string>
+    <string name="action_back">Terug</string>
+    <string name="action_save">Opslaan</string>
+    <string name="action_delete">Verwijderen</string>
+    <string name="action_ok">OK</string>
+
+    <!-- Formats. Delays in whole minutes with an apostrophe, e.g. +3' -->
+    <string name="delay_minutes">+%1$d\'</string>
+    <string name="delay_early">%1$d\'</string>
+    <string name="time_range">%1$s–%2$s</string>
+    <string name="minutes_value">%1$d min</string>
+    <string name="percentage">%1$d%%</string>
+    <string name="minutes_decimal">%1$.1f min</string>
+    <string name="not_available">–</string>
+    <string name="two_parts">%1$s · %2$s</string>
+
+    <!-- Days of the week, Monday first -->
+    <string name="day_mon">Ma</string>
+    <string name="day_tue">Di</string>
+    <string name="day_wed">Wo</string>
+    <string name="day_thu">Do</string>
+    <string name="day_fri">Vr</string>
+    <string name="day_sat">Za</string>
+    <string name="day_sun">Zo</string>
+
+    <!-- My Routes (spec 04 screen 2) -->
+    <string name="routes_title">Mijn trajecten</string>
+    <string name="routes_add">Traject</string>
+    <string name="routes_empty">Je hebt nog geen trajecten. Voeg je dagelijkse rit toe om live vertrekken te volgen.</string>
+    <string name="route_from_to">%1$s → %2$s</string>
+    <string name="route_from_to_via">%1$s → %2$s (via %3$s)</string>
+    <string name="error_stations_download">Stations konden niet geladen worden. Controleer je internetverbinding.</string>
+
+    <!-- Route Editor (screen 3) -->
+    <string name="route_editor_title_new">Nieuw traject</string>
+    <string name="route_editor_title_edit">Traject bewerken</string>
+    <string name="route_label">Naam</string>
+    <string name="route_label_placeholder">bv. Naar het werk</string>
+    <string name="route_from">Van</string>
+    <string name="route_to">Naar</string>
+    <string name="route_transfer">Overstappen in</string>
+    <string name="route_has_transfer">Met overstap</string>
+    <string name="station_search_placeholder">Zoek een station</string>
+    <string name="station_no_results">Geen station gevonden</string>
+    <string name="route_days">Reisdagen</string>
+    <string name="route_window">Vertrekvenster</string>
+    <string name="route_window_start">Van %1$s</string>
+    <string name="route_window_end">Tot %1$s</string>
+    <string name="route_window_start_description">Begin van het vertrekvenster: %1$s. Wijzigen</string>
+    <string name="route_window_end_description">Einde van het vertrekvenster: %1$s. Wijzigen</string>
+    <string name="route_delete_title">Traject verwijderen?</string>
+    <string name="route_delete_message">Alle ritten van dit traject worden ook verwijderd.</string>
+    <string name="route_stations_unavailable">Er zijn nog geen stations geladen. Maak verbinding met het internet om een traject op te slaan.</string>
+    <string name="error_label_empty">Vul een naam in</string>
+    <string name="error_station_missing">Kies een station uit de lijst</string>
+    <string name="error_from_equals_to">Vertrek- en aankomststation moeten verschillen</string>
+    <string name="error_transfer_same">Het overstapstation moet verschillen van vertrek en aankomst</string>
+    <string name="error_no_days">Kies minstens één reisdag</string>
+    <string name="error_window_order">Het begin moet vóór het einde liggen</string>
+    <string name="error_window_too_long">Het vertrekvenster mag maximaal 3 uur zijn</string>
+    <string name="error_save_failed">Opslaan is mislukt. Probeer het opnieuw.</string>
+    <string name="error_route_not_found">Dit traject bestaat niet meer.</string>
+
+    <!-- Route Detail (screen 4) -->
+    <string name="action_edit">Bewerken</string>
+    <string name="action_refresh">Vernieuwen</string>
+    <string name="action_insights">Inzichten</string>
+    <string name="departures_title">Volgende vertrekken</string>
+    <string name="departures_offline">Live gegevens niet beschikbaar</string>
+    <string name="departures_empty">Geen vertrekken gevonden voor dit traject.</string>
+    <string name="error_departures">Vertrekken konden niet geladen worden.</string>
+    <string name="departure_train_platform">%1$s · spoor %2$s</string>
+    <string name="departure_transfer">Overstap %1$s · %2$s</string>
+    <string name="cancelled">Afgeschaft</string>
+
+    <!-- Reliability card (screens 4 and 7) -->
+    <string name="reliability_title">Betrouwbaarheid</string>
+    <string name="reliability_on_time">Op tijd</string>
+    <string name="reliability_average">Gem. vertraging</string>
+    <string name="reliability_p90">P90-vertraging</string>
+    <string name="reliability_cancelled">Afgeschaft</string>
+    <string name="reliability_samples">Ritten</string>
+    <string name="reliability_too_little">Te weinig gegevens</string>
+    <string name="reliability_too_little_hint">Minstens 5 ritten nodig, nu %1$d.</string>
+
+    <!-- Insights (screen 7) -->
+    <string name="insights_title">Inzichten</string>
+
+    <!-- Log (screen 5) -->
+    <string name="log_title">Logboek</string>
+    <string name="log_filter_all">Alle</string>
+    <string name="log_add">Rit</string>
+    <string name="log_empty">Nog geen ritten. OpTijd houdt automatisch bij hoe de treinen binnen je vertrekvenster rijden; je kan ook zelf een rit toevoegen.</string>
+    <string name="log_transfer_made">✓ overstap gehaald</string>
+    <string name="log_transfer_missed">✗ overstap gemist</string>
+    <string name="log_manual">Zelf ingevoerd</string>
+
+    <!-- Trip Observation Editor (screen 6) -->
+    <string name="observation_editor_title_new">Nieuwe rit</string>
+    <string name="observation_editor_title_edit">Rit bewerken</string>
+    <string name="observation_route">Traject</string>
+    <string name="observation_route_placeholder">Kies een traject</string>
+    <string name="observation_train">Treinnummer</string>
+    <string name="observation_train_placeholder">bv. IC1832</string>
+    <string name="observation_time">Geplande vertrektijd</string>
+    <string name="observation_date_description">Datum: %1$s. Wijzigen</string>
+    <string name="observation_time_description">Geplande vertrektijd: %1$s. Wijzigen</string>
+    <string name="observation_departure_delay">Vertraging bij vertrek (min)</string>
+    <string name="observation_arrival_delay">Vertraging bij aankomst (min)</string>
+    <string name="observation_arrival_delay_transfer">Vertraging bij aankomst in overstapstation (min)</string>
+    <string name="observation_connecting_delay">Vertraging aansluitende trein (min)</string>
+    <string name="observation_transfer_time">Geplande overstaptijd (min)</string>
+    <string name="observation_platform">Spoor</string>
+    <string name="observation_cancelled">Afgeschaft</string>
+    <string name="observation_missed">Aansluiting gemist: %1$s</string>
+    <string name="yes">ja</string>
+    <string name="no">nee</string>
+    <string name="observation_delete_title">Rit verwijderen?</string>
+    <string name="observation_delete_message">Deze rit wordt uit je logboek verwijderd.</string>
+    <string name="observation_no_routes">Maak eerst een traject aan voordat je een rit toevoegt.</string>
+    <string name="error_route_missing">Kies een traject</string>
+    <string name="error_train_empty">Vul een treinnummer in</string>
+    <string name="error_delay_range">Geef een geheel getal van -5 tot 300</string>
+    <string name="error_transfer_time">Geef een geheel getal van 0 of meer</string>
+    <string name="error_observation_duplicate">Deze trein staat op dat tijdstip al in je logboek.</string>
+    <string name="error_observation_not_found">Deze rit bestaat niet meer.</string>
+
+    <!-- Settings (screen 8) -->
+    <string name="settings_title">Instellingen</string>
+    <string name="settings_min_transfer">Minimale overstaptijd</string>
+    <string name="settings_min_transfer_hint">Zoveel minuten heb je minstens nodig om over te stappen.</string>
+    <string name="settings_account">Account</string>
+    <string name="settings_version">Versie %1$s</string>
     <string name="signed_in_as">Ingelogd als %1$s</string>
     <string name="action_sign_out">Uitloggen</string>
 </resources>

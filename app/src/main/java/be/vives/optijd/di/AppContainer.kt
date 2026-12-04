@@ -41,7 +41,8 @@ private val Context.settingsDataStore: DataStore<Preferences> by preferencesData
 /** Manual dependency injection: creates and holds the app-wide singletons. */
 class AppContainer(context: Context) {
 
-    private val clock: Clock = Clock.system(ZoneId.of("Europe/Brussels"))
+    /** "Now" for repositories and ViewModels; Belgian time, so tests can pass a fixed clock instead. */
+    val clock: Clock = Clock.system(ZoneId.of("Europe/Brussels"))
 
     private val database: OpTijdDatabase =
         Room.databaseBuilder(context.applicationContext, OpTijdDatabase::class.java, "optijd.db").build()

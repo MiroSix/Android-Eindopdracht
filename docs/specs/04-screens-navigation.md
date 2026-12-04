@@ -24,7 +24,8 @@ Destinations are `@Serializable` data objects/classes implementing `NavKey` (`ui
 ## Composable conventions
 
 - Each screen: `XxxScreen(viewModel, onNavigate…)` (stateful, collects `uiState` with `collectAsStateWithLifecycle()`) → `XxxContent(state, onEvent…)` (stateless, previewable).
-- Each ViewModel exposes one `StateFlow<XxxUiState>` (data class) and public functions for user events. Errors as `@StringRes Int?` + `onErrorShown()`.
+- Each ViewModel exposes one `StateFlow<XxxUiState>` (data class) and public functions for user events. Errors as `@StringRes Int? message` + `onMessageShown()`, shown once as a Snackbar.
+- Editor forms (Route, Trip Observation) are a `@Serializable` data class kept in `SavedStateHandle` via the `saved { … }` delegate (`androidx.lifecycle.serialization`), so typed input survives process death. That is why the domain `Station` is `@Serializable` (plain Kotlin, no Android).
 - Shared stateless components in `ui/components`: `RouteCard`, `DepartureRow`, `RiskChip`, `RiskCard`, `ReliabilityCard`, `OfflineBanner`, `StationPicker`, `DayChips`, `TripObservationRow`, `EmptyState`.
 - Each screen has at least one `@Preview` of its Content.
 
@@ -70,7 +71,7 @@ Destinations are `@Serializable` data objects/classes implementing `NavKey` (`ui
 - Route dropdown (`ExposedDropdownMenuBox`), train number `TextField`, date + scheduled time pickers, delay fields (number keyboard): departure delay, arrival delay, connecting departure delay (hidden for Direct Route), transfer time S (hidden for Direct Route), platform `TextField`, `Switch` "Afgeschaft".
 - Read-only computed "Aansluiting gemist: ja/nee" updated live.
 - Weather is fetched on save when online (fields left null otherwise); not editable.
-- Save `Button`; delete icon in edit mode with confirm dialog. Validation: train non-empty, delays integers in −5…300.
+- Save `Button`; delete icon in edit mode with confirm dialog. Validation: Route chosen, train non-empty, delays integers in −5…300, transfer time S an integer ≥ 0. The train number is stored without spaces and in capitals ("ic 1832" → `IC1832`), so it matches iRail's short names.
 - New observations get `isManual = true`; editing an auto-logged one keeps `isManual = false`.
 
 ### 7. Insights — `Insights(routeId, vehicleId?, scheduledDeparture?)`

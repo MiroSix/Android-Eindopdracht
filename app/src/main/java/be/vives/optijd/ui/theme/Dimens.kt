@@ -41,6 +41,12 @@ object OpTijdDimens {
     /** Content is centred at this width on tablets. */
     val contentMaxWidth = 600.dp
 
+    /** The Station suggestions under a StationPicker scroll within this height. */
+    val suggestionsMaxHeight = 240.dp
+
+    /** Extra space at the end of a list, so the floating action button does not cover the last row. */
+    val fabClearance = 88.dp
+
     val cardShape = RoundedCornerShape(radiusCard)
     val inputShape = RoundedCornerShape(radiusInput)
     val pillShape = CircleShape
