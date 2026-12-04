@@ -99,7 +99,7 @@ Plain Kotlin data classes; mappers `toDomain()` / `toEntity()` live in `data/loc
 - `TripObservation(...)` mirroring the entity (including `routeId`) with `Instant` / `Int` minutes
 - `Settings(minTransferMinutes, autoLoggingEnabled, stationsFetchedAt)`
 - `Journey` — live, not persisted: `vehicleId`, `scheduledDeparture: Instant`, `departureDelay`, `platform`, `cancelled`, and for transfer Journeys `arrivalAtTransfer: Instant`, `arrivalDelay`, `connectingVehicleId`, `connectingDeparture: Instant`, `connectingDepartureDelay`, `connectingCancelled`; derived `transferTime` (minutes between scheduled arrival and connecting departure)
-- `HourlyWeather(time: Instant, temperature, precipitation, windGusts)`
+- `HourlyWeather(time: Instant, temperature, precipitation, windGusts)`; the three values are `Double?` (null when Open-Meteo has no value)
 
 ## Settings (DataStore Preferences)
 
@@ -117,7 +117,7 @@ Exposes `val settings: Flow<Settings>` and `suspend fun setMinTransfer(..)`, `se
 
 | Repository | Responsibility |
 |---|---|
-| `StationRepository` | `search(query)`, `ensureStationsCached()` — fetch `/stations` when table empty or `stations_fetched_at` older than 30 days |
+| `StationRepository` | `search(query)`, `ensureStationsCached()` — fetch `/stations` when table empty or `stations_fetched_at` older than 30 days; an empty answer does not update `stations_fetched_at` |
 | `RouteRepository` | CRUD + observe Routes; every method that lists or writes Routes takes the `userId` (ViewModels get it from `AuthRepository`, see 05) |
 | `TripObservationRepository` | CRUD + observe Trip Observations (`observeForUser(userId, routeId?)` for the Log); `getForRoute` for calculations |
 | `JourneyRepository` | live Journeys from iRail for a Route; keeps the last result per routeId in memory (`Map`) so Insights can reuse it |

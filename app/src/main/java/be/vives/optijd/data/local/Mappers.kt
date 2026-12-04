@@ -12,6 +12,8 @@ import java.time.LocalTime
 
 fun StationEntity.toDomain() = Station(id = id, name = name, lat = lat, lon = lon)
 
+fun Station.toEntity() = StationEntity(id = id, name = name, lat = lat, lon = lon)
+
 fun RouteWithStations.toDomain() = Route(
     id = route.id,
     label = route.label,

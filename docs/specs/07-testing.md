@@ -3,7 +3,7 @@
 ## Stack
 
 - JUnit 4, `kotlinx-coroutines-test` (`runTest`, `StandardTestDispatcher`, a `MainDispatcherRule`), Turbine for Flows.
-- **Hand-written fakes**, no mocking library: `FakeRouteRepository`, `FakeTripObservationRepository`, `FakeJourneyRepository`, `FakeWeatherRepository`, `FakeSettingsRepository`, `FakeAuthRepository`, `FakeConnectivityObserver` — in `src/test/.../fake`.
+- **Hand-written fakes**, no mocking library: `FakeRouteRepository`, `FakeTripObservationRepository`, `FakeJourneyRepository`, `FakeWeatherRepository`, `FakeSettingsRepository`, `FakeAuthRepository`, `FakeStationDao` — in `src/test/.../fake`. Connectivity is a `MutableStateFlow<Boolean>` passed as `isOnline`.
 - MockWebServer for Retrofit APIs, with JSON fixtures in `src/test/resources/irail/*.json` and `openmeteo/*.json` (real responses, trimmed).
 - Fixed `Clock` (`Clock.fixed(...)`, zone Europe/Brussels) wherever time matters.
 - Kover for coverage: `./gradlew koverHtmlReport`. Target **≥ 80 % line coverage on `be.vives.optijd.domain`**; no target for UI.
