@@ -51,7 +51,9 @@ Colour is never the only signal: the chip always shows the percentage, and the b
 Fonts are bundled as resources in `res/font/` (Google Fonts, OFL licence; no downloadable-fonts setup):
 
 - **Sansita** Bold (700) and ExtraBold (800) — headings, screen titles, big numbers (risk %, stats)
-- **Mulish** Regular (400), Bold (700), ExtraBold (800) — everything else
+- **Mulish** Regular (400), Bold (700), ExtraBold (800) — everything else. Google Fonts only publishes Mulish as a variable font, so `res/font/mulish_variable.ttf` is bundled once and each weight is selected via the `wght` axis (`FontVariation`, API 26+).
+
+Licences (OFL) are in `docs/licenses/`.
 
 | Style | Font | Size | M3 slot |
 |---|---|---|---|
@@ -110,12 +112,12 @@ Shadow used on: buttons, FAB, stat tiles (`ReliabilityCard` figures, `RiskCard`)
 | `OpTijdChip` (FilterChip, day chips, Log route filter) | Pill, `thin` outline, `background` fill, `label` text, height 48 dp, horizontal padding 16. Selected: `accentBlue` fill, `onAccent` text (no check-mark icon). Disabled: `textMuted` outline/text. |
 | `RiskChip` | Pill, `thin` outline, band colour fill (see Risk colours), `label` text "23%". |
 | `OpTijdTextField` | Label **above** the box (`label`, `text`); box `background` fill, `thin` outline, radius 12, padding 12; optional leading icon in `textSecondary`; clear "×" button when non-empty (search). Focused: outline becomes `thick` (keep size stable). Error: outline `negative` + error text below in `label` `negative`. Placeholder `textMuted`. Build on `BasicTextField` + `decorationBox`, or `OutlinedTextField` with these colours/shape. |
-| `OpTijdSwitch` / `Slider` | M3 components with colours from the theme: active track/thumb `accentBlue` with `outline` border, inactive track `card` with `outline` border. |
+| `OpTijdSwitch` / `OpTijdSlider` | M3 components with colours from the theme: active track `accentBlue`, inactive track `card`, `outline` border; the Switch thumb is `onAccent` when on (a blue or light thumb would vanish on the blue track) and `outline` when off. The Slider gets a custom thumb (`accentBlue` circle, `thick` outline) and track (`thin` outline), because M3's track cannot have a border; dragging, steps and semantics remain M3's. |
 | `OfflineBanner` | Full-width `accentYellow` strip, `thin` outline at the bottom, cloud-off icon + text in `onAccent`. |
-| `StateView` | Centered column: 48 dp icon (`textSecondary`), message (`body`, centred), optional button. Loading = `CircularProgressIndicator` in `text` colour. Error = alert/cloud-off icon + "Opnieuw proberen" primary button. Empty = topic icon + message (+ secondary button). |
+| `StateView` (+ `ErrorView`, `LoadingView`) | Centered column: 48 dp icon (`textSecondary`), message (`body`, centred), optional button. Loading (`LoadingView`) = `CircularProgressIndicator` in `text` colour. Error (`ErrorView`) = alert/cloud-off icon + "Opnieuw proberen" primary button. Empty = `StateView` with topic icon + message (+ secondary button); this is the `EmptyState` of spec 04. |
 | `ErrorText` | `label` style in `negative`, live region for accessibility. |
-| `OpTijdDialog` / confirm dialog | `background` fill, `thick` outline, radius 16, padding 24, offset shadow, title `heading`, actions right-aligned in a row (secondary "Annuleren" + danger/primary action). Scrim = `overlay`. |
-| `IconButton` | Icon only, 48 dp touch target, icon in `text` colour, content description required. |
+| `OpTijdConfirmDialog` | M3 `BasicAlertDialog` (alert dialog with custom content): `background` fill, `thick` outline, radius 16, padding 24, offset shadow, title `heading`, actions right-aligned in a row (secondary "Annuleren" + danger/primary action). Scrim = the platform dialog dim (≈ `overlay`); Compose dialogs have no scrim-colour setting. |
+| `OpTijdIconButton` | Icon only, 48 dp touch target, icon in `text` colour, content description required. |
 
 ## Screen chrome
 

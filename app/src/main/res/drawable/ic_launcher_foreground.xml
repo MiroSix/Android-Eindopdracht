@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Train front in the OpTijd style: white body, bold black outline, blue window.
+     Everything stays inside the 66 dp safe zone of the 108 dp adaptive icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Body -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:strokeColor="#000000"
+        android:strokeWidth="4"
+        android:pathData="M44,30 H64 A8,8 0 0 1 72,38 V66 A8,8 0 0 1 64,74 H44 A8,8 0 0 1 36,66 V38 A8,8 0 0 1 44,30 Z" />
+    <!-- Window -->
+    <path
+        android:fillColor="#D5E8FF"
+        android:strokeColor="#000000"
+        android:strokeWidth="3"
+        android:pathData="M45,37 H63 A3,3 0 0 1 66,40 V49 A3,3 0 0 1 63,52 H45 A3,3 0 0 1 42,49 V40 A3,3 0 0 1 45,37 Z" />
+    <!-- Headlights -->
+    <path
+        android:fillColor="#000000"
+        android:pathData="M42,63 a3,3 0 1 0 6,0 a3,3 0 1 0 -6,0 Z M60,63 a3,3 0 1 0 6,0 a3,3 0 1 0 -6,0 Z" />
+    <!-- Legs on the rails -->
+    <path
+        android:strokeColor="#000000"
+        android:strokeWidth="4"
+        android:strokeLineCap="round"
+        android:pathData="M43,74 L38,82 M65,74 L70,82" />
+</vector>

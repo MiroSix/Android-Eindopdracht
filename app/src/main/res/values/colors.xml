@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only for the window and launcher icon, outside Compose. In Compose, colours come from ui/theme. -->
+<resources>
+    <color name="window_background">#FFFFFF</color>
+    <color name="ic_launcher_background">#ADD3FF</color>
+</resources>

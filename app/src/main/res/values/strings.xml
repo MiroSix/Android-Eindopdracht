@@ -1,3 +1,19 @@
 <resources>
     <string name="app_name">OpTijd</string>
+
+    <!-- Shared components (spec 08) -->
+    <string name="action_retry">Opnieuw proberen</string>
+    <string name="action_cancel">Annuleren</string>
+    <string name="action_clear_text">Tekst wissen</string>
+    <string name="loading">Laden…</string>
+    <string name="offline_banner">Geen internetverbinding – je ziet lokaal opgeslagen gegevens</string>
+
+    <!-- Risk chip: the visible text is the percentage; the band name is read out by TalkBack. -->
+    <string name="risk_percentage">%1$d%%</string>
+    <string name="risk_unknown">?</string>
+    <string name="risk_band_low">laag risico</string>
+    <string name="risk_band_medium">gemiddeld risico</string>
+    <string name="risk_band_high">hoog risico</string>
+    <string name="risk_chip_description">Overstaprisico %1$s, %2$s</string>
+    <string name="risk_chip_unknown_description">Overstaprisico onbekend, te weinig gegevens</string>
 </resources>

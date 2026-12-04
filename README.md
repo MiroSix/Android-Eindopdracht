@@ -28,6 +28,8 @@ Kotlin · Jetpack Compose · Material 3 · Navigation 3 · Room · DataStore · 
 - [iRail](https://docs.irail.be) — stations, connections, live delays
 - [Open-Meteo](https://open-meteo.com/en/docs) — hourly weather forecast and recent past
 
+Fonts: [Sansita](https://fonts.google.com/specimen/Sansita) and [Mulish](https://fonts.google.com/specimen/Mulish), SIL Open Font License ([docs/licenses](docs/licenses)).
+
 ## Setup
 
 1. Clone the repository and open it in Android Studio.
