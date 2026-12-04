@@ -27,6 +27,11 @@ interface AuthRepository {
   - `FirebaseAuthUserCollisionException` → "Er bestaat al een account met dit e-mailadres"
   - `FirebaseAuthWeakPasswordException` → "Wachtwoord moet minstens 6 tekens hebben"
   - `FirebaseNetworkException` → "Geen internetverbinding"
+  - anything else (too many attempts, App Check rejection …) → "Er ging iets mis. Probeer het opnieuw."
+  - `FirebaseAuthWeakPasswordException` is a subclass of `FirebaseAuthInvalidCredentialsException`, so it is checked first.
+- The LoginViewModel has one `message: @StringRes Int?` + `onMessageShown()` (Snackbar) for both Firebase errors and the "reset mail sent" confirmation; field validation errors are separate (`emailError`, `passwordError`).
+- Password reset only validates the email. The confirmation does not reveal whether an account exists ("Als er een account bestaat …"), matching Firebase's email-enumeration protection.
+- Unit tests create Firebase exceptions; their constructors call `android.text.TextUtils`, so `testOptions.unitTests.isReturnDefaultValues = true` is set in `app/build.gradle.kts`.
 - Firebase keeps the session; a returning user goes straight to Routes, also offline.
 
 ## Authorisation
@@ -41,11 +46,10 @@ In `OpTijdApplication.onCreate()` before any Firebase use:
 
 ```kotlin
 Firebase.initialize(this)
-Firebase.appCheck.installAppCheckProviderFactory(
-    if (BuildConfig.DEBUG) DebugAppCheckProviderFactory.getInstance()
-    else PlayIntegrityAppCheckProviderFactory.getInstance()
-)
+Firebase.appCheck.installAppCheckProviderFactory(appCheckProviderFactory())
 ```
+
+`appCheckProviderFactory()` exists twice, once per build type: `src/debug/.../AppCheckProvider.kt` returns `DebugAppCheckProviderFactory.getInstance()`, `src/release/.../AppCheckProvider.kt` returns `PlayIntegrityAppCheckProviderFactory.getInstance()`. An `if (BuildConfig.DEBUG)` in `main` would not compile for release, because `firebase-appcheck-debug` is a `debugImplementation` dependency.
 
 - Debug: the debug token printed in Logcat is registered in the Firebase console (README step).
 - Enforcement enabled for Authentication in the Firebase console.

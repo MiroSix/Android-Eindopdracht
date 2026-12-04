@@ -5,6 +5,8 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.Room
+import be.vives.optijd.data.auth.AuthRepository
+import be.vives.optijd.data.auth.FirebaseAuthRepository
 import be.vives.optijd.data.local.OpTijdDatabase
 import be.vives.optijd.data.network.ConnectivityObserver
 import be.vives.optijd.data.remote.RateLimitInterceptor
@@ -23,6 +25,8 @@ import be.vives.optijd.data.repository.WeatherRepository
 import be.vives.optijd.data.repository.WeatherRepositoryImpl
 import be.vives.optijd.data.settings.SettingsRepository
 import be.vives.optijd.data.settings.SettingsRepositoryImpl
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
 import com.squareup.moshi.Moshi
 import kotlinx.coroutines.flow.Flow
 import okhttp3.OkHttpClient
@@ -60,6 +64,8 @@ class AppContainer(context: Context) {
     private val iRailApi: IRailApi = retrofit("https://api.irail.be/", iRailClient).create(IRailApi::class.java)
     private val openMeteoApi: OpenMeteoApi =
         retrofit("https://api.open-meteo.com/", okHttpClient).create(OpenMeteoApi::class.java)
+
+    val authRepository: AuthRepository = FirebaseAuthRepository(Firebase.auth)
 
     val settingsRepository: SettingsRepository =
         SettingsRepositoryImpl(context.applicationContext.settingsDataStore)

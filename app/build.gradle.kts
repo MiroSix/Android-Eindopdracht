@@ -2,6 +2,10 @@
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    // Generates serializers for the @Serializable NavKeys, so the back stack survives process death.
+    alias(libs.plugins.kotlin.serialization)
+    // Turns app/google-services.json (gitignored, see README) into Firebase resources.
+    alias(libs.plugins.google.services)
     alias(libs.plugins.ksp)
     alias(libs.plugins.room)
     alias(libs.plugins.kover)
@@ -35,6 +39,11 @@ android {
     buildFeatures {
         compose = true
     }
+    // Firebase exception constructors call android.text.TextUtils, which is only a stub in local
+    // unit tests. With default values the LoginViewModel tests can create those exceptions.
+    testOptions {
+        unitTests.isReturnDefaultValues = true
+    }
 }
 
 // Room writes the schema JSON here (exportSchema = true), so schema changes show up in git.
@@ -46,6 +55,8 @@ dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.lifecycle.runtime.compose)
+    implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.material3)
@@ -66,6 +77,20 @@ dependencies {
     ksp(libs.moshi.kotlin.codegen)
     // Pinned explicitly: Retrofit 3 still pulls in OkHttp 4; we use the current OkHttp 5.
     implementation(libs.okhttp)
+
+    implementation(libs.androidx.navigation3.runtime)
+    implementation(libs.androidx.navigation3.ui)
+    // Gives every NavEntry its own ViewModelStore (spec 04).
+    implementation(libs.androidx.lifecycle.viewmodel.navigation3)
+    implementation(libs.kotlinx.serialization.core)
+
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.auth)
+    implementation(libs.firebase.appcheck.playintegrity)
+    // The debug App Check provider ships only in debug builds; release uses Play Integrity (spec 05).
+    debugImplementation(libs.firebase.appcheck.debug)
+    // await() on Firebase Tasks.
+    implementation(libs.kotlinx.coroutines.play.services)
 
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

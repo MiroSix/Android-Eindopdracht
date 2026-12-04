@@ -34,7 +34,7 @@ Fonts: [Sansita](https://fonts.google.com/specimen/Sansita) and [Mulish](https:/
 
 1. Clone the repository and open it in Android Studio.
 2. Create a Firebase project, add an Android app with package `be.vives.optijd`, and enable **Email/Password** sign-in.
-3. Download `google-services.json` into `app/` (it is gitignored).
+3. Download `google-services.json` into `app/` (it is gitignored). The build fails without it.
 4. App Check: enable Play Integrity for the app. For debug builds, run the app once, copy the debug token from Logcat and add it under *App Check → Manage debug tokens*.
 5. Run the `app` configuration.
 

@@ -30,6 +30,7 @@ object OpTijdDimens {
     val minTouchTarget = 48.dp
     val iconSize = 24.dp
     val stateIconSize = 48.dp
+    val logoSize = 112.dp
     val spinnerSmall = 16.dp
     val sliderThumbSize = 24.dp
     val sliderTrackHeight = 12.dp

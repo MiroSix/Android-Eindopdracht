@@ -16,4 +16,27 @@
     <string name="risk_band_high">hoog risico</string>
     <string name="risk_chip_description">Overstaprisico %1$s, %2$s</string>
     <string name="risk_chip_unknown_description">Overstaprisico onbekend, te weinig gegevens</string>
+
+    <!-- Login / Register (spec 04 screen 1, spec 05) -->
+    <string name="login_logo_description">OpTijd-logo</string>
+    <string name="login_title_sign_in">Inloggen</string>
+    <string name="login_title_register">Account maken</string>
+    <string name="login_email">E-mail</string>
+    <string name="login_password">Wachtwoord</string>
+    <string name="login_action_sign_in">Inloggen</string>
+    <string name="login_action_register">Registreren</string>
+    <string name="login_switch_to_register">Nog geen account? Registreren</string>
+    <string name="login_switch_to_sign_in">Al een account? Inloggen</string>
+    <string name="login_forgot_password">Wachtwoord vergeten?</string>
+    <string name="login_error_email_invalid">Vul een geldig e-mailadres in</string>
+    <string name="login_error_password_short">Wachtwoord moet minstens 6 tekens hebben</string>
+    <string name="login_error_wrong_credentials">E-mail of wachtwoord is onjuist</string>
+    <string name="login_error_email_in_use">Er bestaat al een account met dit e-mailadres</string>
+    <string name="login_error_no_internet">Geen internetverbinding</string>
+    <string name="login_error_unknown">Er ging iets mis. Probeer het opnieuw.</string>
+    <string name="login_reset_mail_sent">Als er een account bestaat voor dit e-mailadres, is er een mail verstuurd om je wachtwoord te herstellen.</string>
+
+    <!-- Account (shown on Settings, spec 04 screen 8) -->
+    <string name="signed_in_as">Ingelogd als %1$s</string>
+    <string name="action_sign_out">Uitloggen</string>
 </resources>
