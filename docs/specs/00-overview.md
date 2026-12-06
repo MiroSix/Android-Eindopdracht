@@ -53,7 +53,7 @@ UI (Composables)  ──events──▶  ViewModel  ──▶  Use cases / calcu
 ```
 
 - **Room is the single source of truth** for Stations, Routes and Trip Observations. The UI observes Room via `Flow`; network results are written to Room, never shown directly — except live Journeys ([ADR 0001](../adr/0001-live-departures-not-persisted.md)).
-- **Domain layer** (`domain/`) is pure Kotlin: no Android imports, no Room/Retrofit types. Calculators are plain classes with pure functions; time is passed in via `java.time.Clock` for testability.
+- **Domain layer** (`domain/`) is pure Kotlin: no Android imports, no Room/Retrofit types. Calculators are plain classes with pure functions; time is passed in via `java.time.Clock` for testability. Use cases may depend on the repository interfaces in `data/repository`, `data/auth` and `data/settings`: they expose only domain models, so no data-layer types leak into the domain.
 - **Repositories** are interfaces with one `…Impl` each, so ViewModels and use cases can be tested with fakes.
 - **Composables** are split into a stateful `XxxScreen(viewModel)` and a stateless `XxxContent(state, onEvent…)` (state hoisting). Reusable stateless components live in `ui/components`.
 - **Errors:** repositories throw (`IOException`, `HttpException`); ViewModels catch and expose a Dutch message (string resource id) in the UiState, shown as a Snackbar.
