@@ -1,6 +1,5 @@
 package be.vives.optijd.ui.screens.login
 
-import androidx.lifecycle.SavedStateHandle
 import be.vives.optijd.MainDispatcherRule
 import be.vives.optijd.R
 import be.vives.optijd.fake.FakeAuthRepository
@@ -22,7 +21,7 @@ class LoginViewModelTest {
     val mainDispatcherRule = MainDispatcherRule()
 
     private val auth = FakeAuthRepository()
-    private val viewModel = LoginViewModel(auth, SavedStateHandle())
+    private val viewModel = LoginViewModel(auth)
 
     @Test
     fun validCredentials_signIn() {

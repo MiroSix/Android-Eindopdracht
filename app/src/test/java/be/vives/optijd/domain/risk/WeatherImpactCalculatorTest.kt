@@ -8,7 +8,7 @@ import java.time.Instant
 
 class WeatherImpactCalculatorTest {
 
-    private val calculator = WeatherImpactCalculator()
+    private val calculator = WeatherImpactCalculator
 
     private fun weather(temperature: Double? = 8.0, precipitation: Double? = 0.0, windGusts: Double? = 10.0) =
         HourlyWeather(Instant.EPOCH, temperature, precipitation, windGusts)

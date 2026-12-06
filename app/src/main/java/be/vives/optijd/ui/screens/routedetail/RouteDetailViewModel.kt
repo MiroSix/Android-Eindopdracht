@@ -80,7 +80,6 @@ class RouteDetailViewModel(
     private val journeyRepository: JourneyRepository,
     private val weatherRepository: WeatherRepository,
     settingsRepository: SettingsRepository,
-    reliabilityCalculator: ReliabilityCalculator,
     getSafestDeparture: GetSafestDepartureUseCase,
     private val isOnline: Flow<Boolean>,
 ) : ViewModel() {
@@ -104,7 +103,7 @@ class RouteDetailViewModel(
             route = route,
             notFound = route == null,
             isOffline = !online,
-            reliability = reliabilityCalculator.calculate(observations),
+            reliability = ReliabilityCalculator.calculate(observations),
             observationCount = observations.size,
             departures = result?.risks,
             safest = result?.safest,
@@ -196,7 +195,6 @@ class RouteDetailViewModel(
                     journeyRepository = container.journeyRepository,
                     weatherRepository = container.weatherRepository,
                     settingsRepository = container.settingsRepository,
-                    reliabilityCalculator = ReliabilityCalculator(),
                     getSafestDeparture = container.getSafestDeparture,
                     isOnline = container.isOnline,
                 )

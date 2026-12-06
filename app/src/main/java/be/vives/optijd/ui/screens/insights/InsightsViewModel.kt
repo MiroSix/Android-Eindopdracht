@@ -71,7 +71,6 @@ class InsightsViewModel(
     private val journeyRepository: JourneyRepository,
     private val weatherRepository: WeatherRepository,
     settingsRepository: SettingsRepository,
-    reliabilityCalculator: ReliabilityCalculator,
     getSafestDeparture: GetSafestDepartureUseCase,
     private val isOnline: Flow<Boolean>,
 ) : ViewModel() {
@@ -98,7 +97,7 @@ class InsightsViewModel(
             isLoading = false,
             route = route,
             notFound = route == null,
-            reliability = reliabilityCalculator.calculate(observations),
+            reliability = ReliabilityCalculator.calculate(observations),
             observationCount = observations.size,
             selected = selected,
             safest = result?.safest?.takeIf { selected != null && it.journey != selected.journey },
@@ -163,7 +162,6 @@ class InsightsViewModel(
                         journeyRepository = container.journeyRepository,
                         weatherRepository = container.weatherRepository,
                         settingsRepository = container.settingsRepository,
-                        reliabilityCalculator = ReliabilityCalculator(),
                         getSafestDeparture = container.getSafestDeparture,
                         isOnline = container.isOnline,
                     )

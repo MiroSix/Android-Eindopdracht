@@ -10,5 +10,4 @@ interface SettingsRepository {
     /** Values outside 0–10 are clamped to that range. */
     suspend fun setMinTransfer(minutes: Int)
     suspend fun setAutoLogging(enabled: Boolean)
-    suspend fun setStationsFetchedAt(epochMillis: Long)
 }

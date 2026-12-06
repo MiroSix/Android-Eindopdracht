@@ -8,7 +8,7 @@ import java.time.Duration
 
 class ChronicLatenessCalculatorTest {
 
-    private val calculator = ChronicLatenessCalculator()
+    private val calculator = ChronicLatenessCalculator
 
     /** Observation of [vehicleId] [daysAgo] days before now; late when [late]. */
     private fun trip(vehicleId: String, late: Boolean, daysAgo: Long) =
@@ -21,32 +21,25 @@ class ChronicLatenessCalculatorTest {
         val newest = (1L..20L).map { trip("IC1832", late = it % 2 == 0L, daysAgo = it) }
         val older = (21L..30L).map { trip("IC1832", late = true, daysAgo = it) }
         val others = (1L..30L).map { trip("IC2034", late = false, daysAgo = it) }
+        val all = newest + older + others
 
-        val result = calculator.calculate("IC1832", newest + older + others) as StepResult.Applied
+        val result = calculator.calculate("IC1832", all)
 
-        assertEquals(StepDetail.Chronic(c = 0.5, pTrain = 0.5, pRoute = 20.0 / 60), result.detail)
-        assertEquals(0.5, result.probability, 1e-9)
-        assertEquals(20, result.sampleSize)
+        assertEquals(StepResult(probability = 0.5, sampleSize = 20), result)
+        assertEquals(20.0 / 60, calculator.lateShare(all), 1e-9)
+        assertEquals(0.5, calculator.c(pTrain = 0.5, pRoute = 20.0 / 60), 1e-9)
     }
 
     @Test
     fun c_isClampedBetweenZeroAndHalf() {
-        // Train late 1 of 5 (20%), route 6 of 10 (60%) → negative → 0.
-        val punctual = (1L..5L).map { trip("IC1832", late = it == 1L, daysAgo = it) } +
-            (1L..5L).map { trip("IC2034", late = true, daysAgo = it) }
-        // Train late 5 of 5, route 5 of 10 → (1 − 0.5) / 0.5 = 1 → 0.5.
-        val chronic = (1L..5L).map { trip("IC1832", late = true, daysAgo = it) } +
-            (1L..5L).map { trip("IC2034", late = false, daysAgo = it) }
-
-        assertEquals(0.0, c(calculator.calculate("IC1832", punctual)), 1e-9)
-        assertEquals(0.5, c(calculator.calculate("IC1832", chronic)), 1e-9)
+        // Train late 20%, route 60% → negative → 0. Train late 100%, route 50% → 1 → 0.5.
+        assertEquals(0.0, calculator.c(pTrain = 0.2, pRoute = 0.6), 1e-9)
+        assertEquals(0.5, calculator.c(pTrain = 1.0, pRoute = 0.5), 1e-9)
     }
 
     @Test
     fun routeNeverLate_givesZero() {
-        val observations = (1L..5L).map { trip("IC1832", late = false, daysAgo = it) }
-
-        assertEquals(0.0, c(calculator.calculate("IC1832", observations)), 1e-9)
+        assertEquals(0.0, calculator.c(pTrain = 0.0, pRoute = 0.0), 1e-9)
     }
 
     @Test
@@ -54,10 +47,8 @@ class ChronicLatenessCalculatorTest {
         val observations = List(5) { obs(vehicleId = "IC1832", d1 = 0, cancelled = true) } +
             List(5) { obs(vehicleId = "IC2034", d1 = 0) }
 
-        val detail = (calculator.calculate("IC1832", observations) as StepResult.Applied).detail as StepDetail.Chronic
-
-        assertEquals(1.0, detail.pTrain, 1e-9)
-        assertEquals(0.5, detail.pRoute, 1e-9)
+        assertEquals(1.0, calculator.calculate("IC1832", observations).probability!!, 1e-9)
+        assertEquals(0.5, calculator.lateShare(observations), 1e-9)
     }
 
     @Test
@@ -65,8 +56,6 @@ class ChronicLatenessCalculatorTest {
         val observations = (1L..4L).map { trip("IC1832", late = true, daysAgo = it) } +
             (1L..10L).map { trip("IC2034", late = false, daysAgo = it) }
 
-        assertEquals(StepResult.Skipped(SkipReason.TOO_LITTLE_DATA, 4), calculator.calculate("IC1832", observations))
+        assertEquals(StepResult.skipped(SkipReason.TOO_LITTLE_DATA, 4), calculator.calculate("IC1832", observations))
     }
-
-    private fun c(result: StepResult) = ((result as StepResult.Applied).detail as StepDetail.Chronic).c
 }

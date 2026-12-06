@@ -2,11 +2,8 @@ package be.vives.optijd.ui.screens.insights
 
 import be.vives.optijd.MainDispatcherRule
 import be.vives.optijd.domain.model.Journey
-import be.vives.optijd.domain.risk.ChronicLatenessCalculator
 import be.vives.optijd.domain.risk.LiveDelayEstimator
-import be.vives.optijd.domain.risk.ReliabilityCalculator
 import be.vives.optijd.domain.risk.TransferRiskCalculator
-import be.vives.optijd.domain.risk.WeatherImpactCalculator
 import be.vives.optijd.domain.usecase.GetSafestDepartureUseCase
 import be.vives.optijd.fake.FakeJourneyRepository
 import be.vives.optijd.fake.FakeRouteRepository
@@ -42,7 +39,7 @@ class InsightsViewModelTest {
     private val route = routes.add("ann", TestData.route())
     private val useCase = TransferRiskCalculator().let { transferRisk ->
         GetSafestDepartureUseCase(
-            transferRisk, WeatherImpactCalculator(), LiveDelayEstimator(transferRisk), ChronicLatenessCalculator(),
+            transferRisk, LiveDelayEstimator(transferRisk),
             Clock.fixed(Instant.parse("2026-12-04T06:00:00Z"), ZoneId.of("Europe/Brussels")),
         )
     }
@@ -71,7 +68,7 @@ class InsightsViewModelTest {
         val viewModel = InsightsViewModel(
             route.id, "ann", departure?.vehicleId, departure?.scheduledDeparture,
             routes, observations, journeys, FakeWeatherRepository(), FakeSettingsRepository(),
-            ReliabilityCalculator(), useCase, isOnline,
+            useCase, isOnline,
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
         return viewModel

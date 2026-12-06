@@ -18,7 +18,7 @@ class SettingsRepositoryImplTest {
     @Test
     fun settings_withEmptyStore_areTheDefaults() = runTest {
         assertEquals(
-            Settings(minTransferMinutes = 2, autoLoggingEnabled = true, stationsFetchedAt = 0L),
+            Settings(minTransferMinutes = 2, autoLoggingEnabled = true),
             repository.settings.first(),
         )
     }
@@ -27,10 +27,9 @@ class SettingsRepositoryImplTest {
     fun setters_persistTheirValue() = runTest {
         repository.setMinTransfer(5)
         repository.setAutoLogging(false)
-        repository.setStationsFetchedAt(1_733_300_520_000)
 
         assertEquals(
-            Settings(minTransferMinutes = 5, autoLoggingEnabled = false, stationsFetchedAt = 1_733_300_520_000),
+            Settings(minTransferMinutes = 5, autoLoggingEnabled = false),
             repository.settings.first(),
         )
     }
@@ -53,7 +52,7 @@ class SettingsRepositoryImplTest {
         }
 
         assertEquals(
-            Settings(minTransferMinutes = 2, autoLoggingEnabled = true, stationsFetchedAt = 0L),
+            Settings(minTransferMinutes = 2, autoLoggingEnabled = true),
             SettingsRepositoryImpl(unreadable).settings.first(),
         )
     }

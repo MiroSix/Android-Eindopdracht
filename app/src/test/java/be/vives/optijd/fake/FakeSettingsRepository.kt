@@ -6,7 +6,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 
 /** In-memory [SettingsRepository] for unit tests; starts with the real defaults. */
 class FakeSettingsRepository(
-    initial: Settings = Settings(minTransferMinutes = 2, autoLoggingEnabled = true, stationsFetchedAt = 0L),
+    initial: Settings = Settings(minTransferMinutes = 2, autoLoggingEnabled = true),
 ) : SettingsRepository {
 
     override val settings = MutableStateFlow(initial)
@@ -17,9 +17,5 @@ class FakeSettingsRepository(
 
     override suspend fun setAutoLogging(enabled: Boolean) {
         settings.value = settings.value.copy(autoLoggingEnabled = enabled)
-    }
-
-    override suspend fun setStationsFetchedAt(epochMillis: Long) {
-        settings.value = settings.value.copy(stationsFetchedAt = epochMillis)
     }
 }

@@ -17,7 +17,6 @@ import be.vives.optijd.domain.model.Journey
 import be.vives.optijd.domain.risk.RiskBand
 import be.vives.optijd.domain.risk.RiskBreakdown
 import be.vives.optijd.domain.risk.SkipReason
-import be.vives.optijd.domain.risk.StepDetail
 import be.vives.optijd.domain.risk.StepResult
 import be.vives.optijd.domain.risk.WeatherCategory
 import be.vives.optijd.ui.theme.OpTijdTheme
@@ -62,62 +61,66 @@ fun RiskCard(journey: Journey, finalRisk: Double?, modifier: Modifier = Modifier
 @Composable
 fun RiskSteps(journey: Journey, breakdown: RiskBreakdown, modifier: Modifier = Modifier) {
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(OpTijdTheme.dimens.spacingSm)) {
-        StepCard(stringResource(R.string.risk_step_basic), breakdown.basic, journey)
-        StepCard(stringResource(R.string.risk_step_weather), breakdown.weather, journey)
-        StepCard(stringResource(R.string.risk_step_live), breakdown.live, journey)
-        StepCard(stringResource(R.string.risk_step_chronic), breakdown.chronic, journey)
+        StepCard(stringResource(R.string.risk_step_basic), breakdown.basic) {
+            stringResource(R.string.risk_basic_explanation, hourSlotText(journey.scheduledDeparture), breakdown.margin)
+        }
+        StepCard(stringResource(R.string.risk_step_weather), breakdown.weather) {
+            val category = breakdown.weatherCategory?.let { weatherName(it) }.orEmpty()
+            stringResource(R.string.risk_weather_explanation, category, breakdown.weatherDelta)
+        }
+        StepCard(stringResource(R.string.risk_step_live), breakdown.live) {
+            stringResource(R.string.risk_live_explanation, delayText(journey.departureDelay), percent(breakdown.alpha))
+        }
+        StepCard(stringResource(R.string.risk_step_chronic), breakdown.chronic) { pTrain ->
+            stringResource(
+                R.string.risk_chronic_explanation,
+                journey.vehicleId,
+                percent(pTrain),
+                percent(breakdown.routeLateShare),
+                percent(breakdown.c),
+            )
+        }
     }
 }
 
+/**
+ * One step: its percentage, sample size and a one-line Dutch explanation, e.g. "Regen voorspeld:
+ * historische vertraging +1,8 min". [appliedText] gets the step's probability and is only used
+ * when the step was applied; a skipped step explains why it was skipped.
+ */
 @Composable
-private fun StepCard(title: String, step: StepResult, journey: Journey) {
+private fun StepCard(title: String, step: StepResult, appliedText: @Composable (probability: Double) -> String) {
     val typography = OpTijdTheme.typography
     val colors = OpTijdTheme.colors
+    val probability = step.probability
     OpTijdCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(text = title, style = typography.bodyBold, modifier = Modifier.weight(1f))
             Text(
-                text = when (step) {
-                    is StepResult.Applied -> percentage(step.probability)
-                    is StepResult.Skipped -> stringResource(R.string.risk_skipped_value)
-                },
+                text = if (probability != null) percentage(probability) else stringResource(R.string.risk_skipped_value),
                 style = typography.heading,
             )
         }
-        if (step is StepResult.Applied) {
+        if (probability != null) {
             Text(
                 text = pluralStringResource(R.plurals.trips_count, step.sampleSize, step.sampleSize),
                 style = typography.caption,
                 color = colors.textSecondary,
             )
         }
-        Text(text = explanation(step, journey), style = typography.body, color = colors.text)
+        val explanation = if (probability != null) appliedText(probability) else skippedText(step)
+        Text(text = explanation, style = typography.body, color = colors.text)
     }
 }
 
-/** The Dutch one-line explanation of a step, e.g. "Regen voorspeld: historische vertraging +1,8 min". */
 @Composable
-private fun explanation(step: StepResult, journey: Journey): String = when (step) {
-    is StepResult.Skipped -> when (step.reason) {
-        SkipReason.TOO_LITTLE_DATA -> stringResource(
-            R.string.risk_skipped_too_little,
-            pluralStringResource(R.plurals.trips_count, step.sampleSize, step.sampleSize),
-        )
-        SkipReason.NO_BAD_WEATHER_FORECAST -> stringResource(R.string.risk_skipped_no_bad_weather)
-        SkipReason.NO_WEATHER_DATA -> stringResource(R.string.risk_skipped_no_weather)
-    }
-    is StepResult.Applied -> when (val detail = step.detail) {
-        is StepDetail.Basic -> stringResource(R.string.risk_basic_explanation, hourSlotText(journey.scheduledDeparture), detail.margin)
-        is StepDetail.Weather -> stringResource(R.string.risk_weather_explanation, weatherName(detail.category), detail.delta)
-        is StepDetail.Live -> stringResource(R.string.risk_live_explanation, delayText(detail.liveDelay), percent(detail.alpha))
-        is StepDetail.Chronic -> stringResource(
-            R.string.risk_chronic_explanation,
-            journey.vehicleId,
-            percent(detail.pTrain),
-            percent(detail.pRoute),
-            percent(detail.c),
-        )
-    }
+private fun skippedText(step: StepResult): String = when (step.skipReason) {
+    SkipReason.NO_BAD_WEATHER_FORECAST -> stringResource(R.string.risk_skipped_no_bad_weather)
+    SkipReason.NO_WEATHER_DATA -> stringResource(R.string.risk_skipped_no_weather)
+    SkipReason.TOO_LITTLE_DATA, null -> stringResource(
+        R.string.risk_skipped_too_little,
+        pluralStringResource(R.plurals.trips_count, step.sampleSize, step.sampleSize),
+    )
 }
 
 @Composable
@@ -158,10 +161,16 @@ internal val previewJourney = Journey(
 )
 
 internal val previewBreakdown = RiskBreakdown(
-    basic = StepResult.Applied(0.231, 24, StepDetail.Basic(margin = 4)),
-    weather = StepResult.Applied(0.346, 24, StepDetail.Weather(WeatherCategory.RAIN, 1.8)),
-    live = StepResult.Applied(0.455, 9, StepDetail.Live(liveDelay = 3, alpha = 0.5, similarCount = 9)),
-    chronic = StepResult.Skipped(SkipReason.TOO_LITTLE_DATA, 3),
+    basic = StepResult(0.231, 24),
+    margin = 4,
+    weather = StepResult(0.346, 24),
+    weatherCategory = WeatherCategory.RAIN,
+    weatherDelta = 1.8,
+    live = StepResult(0.455, 9),
+    alpha = 0.5,
+    chronic = StepResult.skipped(SkipReason.TOO_LITTLE_DATA, 3),
+    routeLateShare = 0.25,
+    c = 0.0,
     finalRisk = 0.4,
 )
 

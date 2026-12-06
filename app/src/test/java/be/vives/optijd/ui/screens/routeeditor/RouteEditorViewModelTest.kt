@@ -1,6 +1,5 @@
 package be.vives.optijd.ui.screens.routeeditor
 
-import androidx.lifecycle.SavedStateHandle
 import be.vives.optijd.MainDispatcherRule
 import be.vives.optijd.R
 import be.vives.optijd.fake.FakeRouteRepository
@@ -36,7 +35,7 @@ class RouteEditorViewModelTest {
     private val isOnline = MutableStateFlow(true)
 
     private fun TestScope.viewModel(routeId: Long? = null): RouteEditorViewModel {
-        val viewModel = RouteEditorViewModel(routeId, "ann", routes, stations, isOnline, SavedStateHandle())
+        val viewModel = RouteEditorViewModel(routeId, "ann", routes, stations, isOnline)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
         return viewModel
     }

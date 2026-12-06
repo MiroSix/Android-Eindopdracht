@@ -25,8 +25,8 @@ class TransferRiskCalculator(private val halfLifeDays: Double = HALF_LIFE_DAYS) 
     /** Smoothed weighted probability of a Missed Transfer over [slotObservations], or skipped with < 5. */
     fun basicRisk(slotObservations: List<TripObservation>, margin: Int, shift: Double = 0.0, now: Instant): StepResult {
         val usable = usableObservations(slotObservations)
-        if (usable.size < MIN_SAMPLES) return StepResult.Skipped(SkipReason.TOO_LITTLE_DATA, usable.size)
-        return StepResult.Applied(missProbability(usable, margin, shift, now), usable.size, StepDetail.Basic(margin))
+        if (usable.size < MIN_SAMPLES) return StepResult.skipped(SkipReason.TOO_LITTLE_DATA, usable.size)
+        return StepResult(missProbability(usable, margin, shift, now), usable.size)
     }
 
     /** `P = (Σ w·missed + 1) / (Σ w + 2)`: the +1 / +2 keep few observations from giving 0% or 100%. */

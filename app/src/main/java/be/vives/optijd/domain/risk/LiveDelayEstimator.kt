@@ -19,24 +19,14 @@ class LiveDelayEstimator(private val transferRisk: TransferRiskCalculator) {
 
     /**
      * `P_live` over the observations whose departure delay is within 1 minute of [liveDelay]
-     * (no weather shift), or skipped with fewer than 5 of them. The detail carries α.
+     * (no weather shift), or skipped with fewer than 5 of them.
      */
-    fun estimate(
-        liveDelay: Int,
-        minutesUntilDeparture: Double,
-        routeObservations: List<TripObservation>,
-        margin: Int,
-        now: Instant,
-    ): StepResult {
+    fun estimate(liveDelay: Int, routeObservations: List<TripObservation>, margin: Int, now: Instant): StepResult {
         val similar = TransferRiskCalculator.usableObservations(routeObservations)
             .filter { abs(it.departureDelay - liveDelay) <= 1 }
         if (similar.size < TransferRiskCalculator.MIN_SAMPLES) {
-            return StepResult.Skipped(SkipReason.TOO_LITTLE_DATA, similar.size)
+            return StepResult.skipped(SkipReason.TOO_LITTLE_DATA, similar.size)
         }
-        return StepResult.Applied(
-            probability = transferRisk.missProbability(similar, margin, shift = 0.0, now = now),
-            sampleSize = similar.size,
-            detail = StepDetail.Live(liveDelay, alpha(minutesUntilDeparture), similar.size),
-        )
+        return StepResult(transferRisk.missProbability(similar, margin, shift = 0.0, now = now), similar.size)
     }
 }

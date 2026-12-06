@@ -8,7 +8,7 @@ import java.time.Instant
 
 class ReliabilityCalculatorTest {
 
-    private val calculator = ReliabilityCalculator()
+    private val calculator = ReliabilityCalculator
 
     @Test
     fun fewerThanFiveObservations_returnsNull() {

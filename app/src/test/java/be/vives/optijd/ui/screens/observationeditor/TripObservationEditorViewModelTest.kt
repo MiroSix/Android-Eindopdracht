@@ -1,6 +1,5 @@
 package be.vives.optijd.ui.screens.observationeditor
 
-import androidx.lifecycle.SavedStateHandle
 import be.vives.optijd.MainDispatcherRule
 import be.vives.optijd.R
 import be.vives.optijd.domain.model.HourlyWeather
@@ -45,7 +44,7 @@ class TripObservationEditorViewModelTest {
 
     private fun TestScope.viewModel(observationId: Long? = null, routeId: Long? = null): TripObservationEditorViewModel {
         val viewModel = TripObservationEditorViewModel(
-            observationId, routeId, "ann", routes, observations, weather, settings, isOnline, clock, SavedStateHandle(),
+            observationId, routeId, "ann", routes, observations, weather, settings, isOnline, clock,
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
         return viewModel
@@ -165,12 +164,12 @@ class TripObservationEditorViewModelTest {
     }
 
     @Test
-    fun editingWithoutChangingTheTrip_keepsStoredWeather() = runTest {
+    fun editing_keepsStoredWeather_evenWhenTheTimeChanges() = runTest {
         weather.weather = HourlyWeather(Instant.EPOCH, temperature = 3.0, precipitation = 0.0, windGusts = 20.0)
         val existing = observations.add(TestData.observation(transferRoute.id).copy(precipitation = 2.1))
         val viewModel = viewModel(observationId = existing.id)
 
-        viewModel.onPlatformChange("4")
+        viewModel.onTimeChange(LocalTime.of(23, 59))
         viewModel.onSave()
 
         val saved = observations.all.single()

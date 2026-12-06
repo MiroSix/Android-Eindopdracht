@@ -22,9 +22,9 @@ For the logged-in user (no user → `Result.success()` and stop):
 4. Map each Journey to a `TripObservation` (`isManual = false`, `cancelled` = either train cancelled, `missedTransfer` computed with current `m`) and `insertAll` (unique key + IGNORE: no duplicates, and an existing manual or edited observation is kept).
 5. Set `lastLoggedDate = d`.
 
-- iRail calls are sequential with a `delay(400)` between them (≤ 3 req/s).
-- A failure for one Route is logged and skipped (that date is retried next run because `lastLoggedDate` is not updated); yesterday is done before today and a failure stops that Route, so `lastLoggedDate` never skips an unlogged day. Network errors (`IOException`) for all Routes that had a date to log → `Result.retry()`.
-- The use case returns `RecordResult(failures, retry)`; the worker writes each failure to Logcat (the domain layer has no Android logging) and maps `retry` to `Result.retry()` / `Result.success()`.
+- iRail calls are sequential; the `RateLimitInterceptor` on the iRail client (spec 02) keeps them ≤ 3 req/s, so the worker adds no delay of its own.
+- A failure for one Route is logged and skipped (that date is retried next run because `lastLoggedDate` is not updated); yesterday is done before today and a failure stops that Route, so `lastLoggedDate` never skips an unlogged day.
+- The use case returns the list of failures; the worker writes each to Logcat (the domain layer has no Android logging) and always returns `Result.success()`. No `Result.retry()`: the hourly schedule already retries every failed date.
 
 ## Verification spike (do first)
 

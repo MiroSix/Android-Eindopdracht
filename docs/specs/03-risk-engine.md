@@ -30,25 +30,25 @@ A step with fewer than `MIN_SAMPLES` observations (raw count) is **skipped**; th
 ## Result types
 
 ```kotlin
-sealed interface StepResult {
-    data class Applied(val probability: Double, val sampleSize: Int, val detail: StepDetail) : StepResult
-    data class Skipped(val reason: SkipReason, val sampleSize: Int) : StepResult
-}
+// probability null = skipped; skipReason then says why
+data class StepResult(val probability: Double?, val sampleSize: Int, val skipReason: SkipReason? = null)
 enum class SkipReason { TOO_LITTLE_DATA, NO_BAD_WEATHER_FORECAST, NO_WEATHER_DATA }
 
 data class RiskBreakdown(
-    val basic: StepResult,          // step 1
-    val weather: StepResult,        // step 2 (detail: category, Δw)
-    val live: StepResult,           // step 3 (detail: alpha, similar count)
-    val chronic: StepResult,        // step 4 (detail: c, pTrain, pRoute)
+    val basic: StepResult, val margin: Int,                                       // step 1
+    val weather: StepResult, val weatherCategory: WeatherCategory?, val weatherDelta: Double,  // step 2
+    val live: StepResult, val alpha: Double,                                      // step 3
+    val chronic: StepResult, val routeLateShare: Double, val c: Double,           // step 4
     val finalRisk: Double?          // null when step 1 was skipped
 )
 data class DepartureRisk(val journey: Journey, val breakdown: RiskBreakdown?)  // breakdown null for Direct Route
 ```
 
-`StepDetail` is a small sealed interface holding the step-specific numbers the Insights screen displays: `Basic(margin)`, `Weather(category, delta)`, `Live(liveDelay, alpha, similarCount)`, `Chronic(c, pTrain, pRoute)`.
+The extra fields of `RiskBreakdown` are the numbers the Insights screen explains each step with (one flat class, no per-step detail types).
 
-`Applied.probability` is the step's **own** number: step 1 and 2 `P` of the slot (step 2 with the shift), step 3 `P_live`, step 4 `pTrain`. The combination happens only in `finalRisk`. Every live Journey has a departure delay, so step 3 has no "no live data" case.
+`StepResult.probability` is the step's **own** number: step 1 and 2 `P` of the slot (step 2 with the shift), step 3 `P_live`, step 4 `pTrain`. The combination happens only in `finalRisk`. Every live Journey has a departure delay, so step 3 has no "no live data" case.
+
+`WeatherImpactCalculator`, `ChronicLatenessCalculator` and `ReliabilityCalculator` hold no state, so they are Kotlin `object`s. `TransferRiskCalculator` is a class because its half-life is a constructor parameter (tests pass `∞` so every observation weighs 1); `LiveDelayEstimator` reuses it.
 
 ## Step 1 — `TransferRiskCalculator`
 
@@ -73,19 +73,19 @@ Categories (from an `HourlyWeather`):
 
 `fun weatherShift(forecast: HourlyWeather?, routeObservations): Pair<WeatherCategory?, Double>` — the forecast's categories, take the **largest** Δ (not the sum).
 
-`fun sampleSize(category, routeObservations): Int` — the smaller of the two groups; Δ needs it ≥ 5. The use case uses it to tell "too little data" apart from "bad weather made no difference" (Δ clamped to 0 with enough data → `Applied` with Δ = 0).
+`fun sampleSize(category, routeObservations): Int` — the smaller of the two groups; Δ needs it ≥ 5. The use case uses it to tell "too little data" apart from "bad weather made no difference" (Δ clamped to 0 with enough data → applied with Δ = 0).
 
 Step 2 result:
-- forecast null → `Skipped(NO_WEATHER_DATA)`, P_hist = step 1
-- no bad-weather category forecast → `Skipped(NO_BAD_WEATHER_FORECAST)`, P_hist = step 1
-- bad weather but every forecast category has `sampleSize` < 5 → `Skipped(TOO_LITTLE_DATA, largest sampleSize)`, P_hist = step 1
-- otherwise `Applied`: `basicRisk(slotObservations, margin, shift = Δ)`; P_hist = this value
+- forecast null → skipped (`NO_WEATHER_DATA`), P_hist = step 1
+- no bad-weather category forecast → skipped (`NO_BAD_WEATHER_FORECAST`), P_hist = step 1
+- bad weather but every forecast category has `sampleSize` < 5 → skipped (`TOO_LITTLE_DATA`, largest sampleSize), P_hist = step 1
+- otherwise `basicRisk(slotObservations, margin, shift = Δ)`; P_hist = this value
 
 ## Step 3 — `LiveDelayEstimator`
 
 Input: Journey's live `departureDelay`, minutes `t` from now until the **scheduled** departure, all observations of the Route.
 
-- Similar = observations with `|departureDelay − liveDelay| ≤ 1`. Fewer than 5 → `Skipped(TOO_LITTLE_DATA)`, `α = 0`.
+- Similar = observations with `|departureDelay − liveDelay| ≤ 1`. Fewer than 5 → skipped (`TOO_LITTLE_DATA`), `α = 0`.
 - `P_live` = smoothed weighted probability of `missed` (no weather shift) over the similar observations.
 - `α = 0.8 − 0.6 · clamp(t / 60, 0, 1)` → 0.8 at departure, 0.2 at ≥ 60 min.
 
@@ -93,16 +93,14 @@ Input: Journey's live `departureDelay`, minutes `t` from now until the **schedul
 
 "Late" = `cancelled || d1 ≥ 6`.
 
-- Train history = last 20 observations of this Route with the same `vehicleId` (by `scheduledDeparture` desc). Fewer than 5 → `Skipped`, `c = 0`.
+- Train history = last 20 observations of this Route with the same `vehicleId` (by `scheduledDeparture` desc). Fewer than 5 → skipped, `c = 0`.
 - `pTrain` = share late in train history; `pRoute` = share late over all observations of the Route (unweighted).
 - `c = clamp((pTrain − pRoute) / pRoute, 0, 0.5)`; if `pRoute == 0`: `c = 0.5` when `pTrain > 0`, else 0.
 
 ## Result — `GetSafestDepartureUseCase`
 
 ```kotlin
-class GetSafestDepartureUseCase(
-    transferRisk: TransferRiskCalculator, weather: WeatherImpactCalculator,
-    live: LiveDelayEstimator, chronic: ChronicLatenessCalculator, clock: Clock) {
+class GetSafestDepartureUseCase(transferRisk: TransferRiskCalculator, live: LiveDelayEstimator, clock: Clock) {
     operator fun invoke(route: Route, journeys: List<Journey>, observations: List<TripObservation>,
                         forecast: (Journey) -> HourlyWeather?, m: Int): SafestDepartureResult
 }

@@ -97,7 +97,7 @@ Plain Kotlin data classes; mappers `toDomain()` / `toEntity()` live in `data/loc
 - `Station(id, name, lat, lon)`
 - `Route(id, label, from: Station, to: Station, transfer: Station?, travelDays: Set<DayOfWeek>, windowStart: LocalTime, windowEnd: LocalTime, lastLoggedDate: LocalDate?)` with `val isDirect get() = transfer == null`. The owner is not part of the model: `toEntity(userId)` takes it as a parameter.
 - `TripObservation(...)` mirroring the entity (including `routeId`) with `Instant` / `Int` minutes
-- `Settings(minTransferMinutes, autoLoggingEnabled, stationsFetchedAt)`
+- `Settings(minTransferMinutes, autoLoggingEnabled)`
 - `Journey` — live, not persisted: `vehicleId`, `scheduledDeparture: Instant`, `departureDelay`, `platform`, `cancelled`, and for transfer Journeys `arrivalAtTransfer: Instant`, `arrivalDelay`, `connectingVehicleId`, `connectingDeparture: Instant`, `connectingDepartureDelay`, `connectingCancelled`; derived `transferTime` (minutes between scheduled arrival and connecting departure)
 - `HourlyWeather(time: Instant, temperature, precipitation, windGusts)`; the three values are `Double?` (null when Open-Meteo has no value)
 
@@ -109,15 +109,14 @@ Plain Kotlin data classes; mappers `toDomain()` / `toEntity()` live in `data/loc
 |---|---|---|
 | `min_transfer_minutes` (`m`) | Int | 2 (range 0–10) |
 | `auto_logging_enabled` | Boolean | true |
-| `stations_fetched_at` | Long | 0 (epoch millis) |
 
-Exposes `val settings: Flow<Settings>` and `suspend fun setMinTransfer(..)`, `setAutoLogging(..)`, `setStationsFetchedAt(..)`.
+Exposes `val settings: Flow<Settings>` and `suspend fun setMinTransfer(..)`, `setAutoLogging(..)`.
 
 ## Repositories (data layer, interface + Impl)
 
 | Repository | Responsibility |
 |---|---|
-| `StationRepository` | `search(query)`, `ensureStationsCached()` — fetch `/stations` when table empty or `stations_fetched_at` older than 30 days; an empty answer does not update `stations_fetched_at` |
+| `StationRepository` | `search(query)`, `ensureStationsCached()` — fetch `/stations` once, when the table is empty (the Station list hardly ever changes) |
 | `RouteRepository` | CRUD + observe Routes; every method that lists or writes Routes takes the `userId` (ViewModels get it from `AuthRepository`, see 05) |
 | `TripObservationRepository` | CRUD + observe Trip Observations (`observeForUser(userId, routeId?)` for the Log); `getForRoute` for calculations |
 | `JourneyRepository` | live Journeys from iRail for a Route; keeps the last result per routeId in memory (`Map`) so Insights can reuse it |

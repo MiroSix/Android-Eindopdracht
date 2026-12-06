@@ -9,7 +9,6 @@ import be.vives.optijd.domain.risk.DepartureRisk
 import be.vives.optijd.domain.risk.LiveDelayEstimator
 import be.vives.optijd.domain.risk.RiskBreakdown
 import be.vives.optijd.domain.risk.SkipReason
-import be.vives.optijd.domain.risk.StepDetail
 import be.vives.optijd.domain.risk.StepResult
 import be.vives.optijd.domain.risk.TransferRiskCalculator
 import be.vives.optijd.domain.risk.WeatherImpactCalculator
@@ -27,9 +26,7 @@ data class SafestDepartureResult(val risks: List<DepartureRisk>, val safest: Dep
  */
 class GetSafestDepartureUseCase(
     private val transferRisk: TransferRiskCalculator,
-    private val weather: WeatherImpactCalculator,
     private val live: LiveDelayEstimator,
-    private val chronic: ChronicLatenessCalculator,
     private val clock: Clock,
 ) {
     /**
@@ -70,49 +67,57 @@ class GetSafestDepartureUseCase(
         // Step 1: history of the hour slot.
         val basic = transferRisk.basicRisk(slot, margin, now = now)
 
-        // Step 2: the same, with the first train shifted by the extra delay bad weather causes.
-        val weatherStep = weatherStep(slot, observations, forecast, margin, now)
-        val pHist = weatherStep.probabilityOrNull() ?: basic.probabilityOrNull()
+        // Step 2: the same, with the first train shifted by the extra delay Δ bad weather causes.
+        val (weatherCategory, delta) = WeatherImpactCalculator.weatherShift(forecast, observations)
+        val weatherStep = weatherStep(slot, observations, forecast, delta, margin, now)
+        val pHist = weatherStep.probability ?: basic.probability
 
         // Step 3: trips that left with about the same delay as this train has now.
+        val liveStep = live.estimate(journey.departureDelay, observations, margin, now)
         val minutesUntilDeparture = Duration.between(now, journey.scheduledDeparture).seconds / 60.0
-        val liveStep = live.estimate(journey.departureDelay, minutesUntilDeparture, observations, margin, now)
-        val alpha = ((liveStep as? StepResult.Applied)?.detail as? StepDetail.Live)?.alpha ?: 0.0
-        val pLive = liveStep.probabilityOrNull() ?: 0.0
+        val alpha = if (liveStep.probability != null) live.alpha(minutesUntilDeparture) else 0.0
+        val pLive = liveStep.probability ?: 0.0
 
         // Step 4: is this Train late more often than the Route?
-        val chronicStep = chronic.calculate(journey.vehicleId, observations)
-        val c = ((chronicStep as? StepResult.Applied)?.detail as? StepDetail.Chronic)?.c ?: 0.0
+        val chronicStep = ChronicLatenessCalculator.calculate(journey.vehicleId, observations)
+        val routeLateShare = ChronicLatenessCalculator.lateShare(observations)
+        val c = chronicStep.probability?.let { pTrain -> ChronicLatenessCalculator.c(pTrain, routeLateShare) } ?: 0.0
 
         val finalRisk = when {
             journey.isCancelled -> 1.0
             pHist == null -> null // step 1 skipped: too little data for any prediction
             else -> min(1.0, ((1 - alpha) * pHist + alpha * pLive) * (1 + c))
         }
-        return RiskBreakdown(basic, weatherStep, liveStep, chronicStep, finalRisk)
+        return RiskBreakdown(
+            basic = basic,
+            margin = margin,
+            weather = weatherStep,
+            weatherCategory = weatherCategory,
+            weatherDelta = delta,
+            live = liveStep,
+            alpha = alpha,
+            chronic = chronicStep,
+            routeLateShare = routeLateShare,
+            c = c,
+            finalRisk = finalRisk,
+        )
     }
 
     private fun weatherStep(
         slot: List<TripObservation>,
         observations: List<TripObservation>,
         forecast: HourlyWeather?,
+        delta: Double,
         margin: Int,
         now: Instant,
     ): StepResult {
-        if (forecast == null) return StepResult.Skipped(SkipReason.NO_WEATHER_DATA, 0)
-        val categories = weather.categories(forecast)
-        if (categories.isEmpty()) return StepResult.Skipped(SkipReason.NO_BAD_WEATHER_FORECAST, 0)
-        val sampleSize = categories.maxOf { weather.sampleSize(it, observations) }
-        if (sampleSize < TransferRiskCalculator.MIN_SAMPLES) return StepResult.Skipped(SkipReason.TOO_LITTLE_DATA, sampleSize)
-
-        val (category, delta) = weather.weatherShift(forecast, observations)
-        return when (val shifted = transferRisk.basicRisk(slot, margin, shift = delta, now = now)) {
-            is StepResult.Applied -> shifted.copy(detail = StepDetail.Weather(category!!, delta))
-            is StepResult.Skipped -> shifted
-        }
+        if (forecast == null) return StepResult.skipped(SkipReason.NO_WEATHER_DATA, 0)
+        val categories = WeatherImpactCalculator.categories(forecast)
+        if (categories.isEmpty()) return StepResult.skipped(SkipReason.NO_BAD_WEATHER_FORECAST, 0)
+        val sampleSize = categories.maxOf { WeatherImpactCalculator.sampleSize(it, observations) }
+        if (sampleSize < TransferRiskCalculator.MIN_SAMPLES) return StepResult.skipped(SkipReason.TOO_LITTLE_DATA, sampleSize)
+        return transferRisk.basicRisk(slot, margin, shift = delta, now = now)
     }
-
-    private fun StepResult.probabilityOrNull(): Double? = (this as? StepResult.Applied)?.probability
 
     private val Journey.isCancelled: Boolean get() = cancelled || connectingCancelled
 }

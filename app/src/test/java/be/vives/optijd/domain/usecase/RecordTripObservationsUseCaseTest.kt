@@ -12,7 +12,6 @@ import be.vives.optijd.fake.FakeWeatherRepository
 import be.vives.optijd.fake.TestData
 import kotlinx.coroutines.test.runTest
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.IOException
@@ -128,25 +127,23 @@ class RecordTripObservationsUseCaseTest {
         journeys.failingRouteIds += failing.id
         journeys.journeys = listOf(journeyAt("07:12"), journeyAt("09:30"))
 
-        val result = useCase()()
+        val failures = useCase()()
 
         assertEquals(today.minusDays(7), routes.getRoutes(user).single { it.id == failing.id }.lastLoggedDate)
         assertEquals(today, routes.getRoutes(user).single { it.id == working.id }.lastLoggedDate)
         assertEquals(listOf(working.id), observations.all.map { it.routeId })
-        assertEquals(1, result.failures.size)
-        assertFalse(result.retry)
+        assertEquals(1, failures.size)
     }
 
     @Test
-    fun run_networkErrorForEveryRoute_asksForRetry() = runTest {
+    fun run_networkErrorForEveryRoute_reportsEveryFailure_andLogsNothing() = runTest {
         addRoute()
         addRoute()
         journeys.error = IOException("offline")
 
-        val result = useCase()()
+        val failures = useCase()()
 
-        assertTrue(result.retry)
-        assertEquals(2, result.failures.size)
+        assertEquals(2, failures.size)
         assertTrue(routes.getRoutes(user).all { it.lastLoggedDate == null })
     }
 
@@ -155,9 +152,9 @@ class RecordTripObservationsUseCaseTest {
         addRoute()
         auth.signOut()
 
-        val result = useCase()()
+        val failures = useCase()()
 
-        assertEquals(RecordResult(failures = emptyList(), retry = false), result)
+        assertTrue(failures.isEmpty())
         assertTrue(journeys.requestedFrom.isEmpty())
     }
 

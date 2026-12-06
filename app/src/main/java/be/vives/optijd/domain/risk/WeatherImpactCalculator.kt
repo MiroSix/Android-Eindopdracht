@@ -10,7 +10,7 @@ enum class WeatherCategory { RAIN, WIND, FROST }
  * Step 2 of the risk engine (spec 03): how many minutes extra delay (Δ) the first train had in the
  * Route's history during a kind of bad weather, compared with good weather.
  */
-class WeatherImpactCalculator {
+object WeatherImpactCalculator {
 
     /** The bad-weather categories of one hour; empty means good weather. A missing value never counts. */
     fun categories(weather: HourlyWeather): Set<WeatherCategory> =
@@ -68,10 +68,8 @@ class WeatherImpactCalculator {
             if (temperature != null && temperature <= FROST_CELSIUS) add(WeatherCategory.FROST)
         }
 
-    private companion object {
-        const val MIN_SAMPLES = 5
-        const val RAIN_MM_PER_HOUR = 0.5
-        const val WIND_GUSTS_KMH = 50.0
-        const val FROST_CELSIUS = 0.0
-    }
+    private const val MIN_SAMPLES = 5
+    private const val RAIN_MM_PER_HOUR = 0.5
+    private const val WIND_GUSTS_KMH = 50.0
+    private const val FROST_CELSIUS = 0.0
 }

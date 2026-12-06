@@ -26,10 +26,8 @@ import be.vives.optijd.data.repository.WeatherRepositoryImpl
 import be.vives.optijd.data.settings.SettingsRepository
 import be.vives.optijd.data.settings.SettingsRepositoryImpl
 import be.vives.optijd.data.worker.WorkScheduler
-import be.vives.optijd.domain.risk.ChronicLatenessCalculator
 import be.vives.optijd.domain.risk.LiveDelayEstimator
 import be.vives.optijd.domain.risk.TransferRiskCalculator
-import be.vives.optijd.domain.risk.WeatherImpactCalculator
 import be.vives.optijd.domain.usecase.GetSafestDepartureUseCase
 import be.vives.optijd.domain.usecase.RecordTripObservationsUseCase
 import com.google.firebase.Firebase
@@ -77,8 +75,7 @@ class AppContainer(context: Context) {
 
     val settingsRepository: SettingsRepository =
         SettingsRepositoryImpl(context.applicationContext.settingsDataStore)
-    val stationRepository: StationRepository =
-        StationRepositoryImpl(database.stationDao(), iRailApi, settingsRepository, clock)
+    val stationRepository: StationRepository = StationRepositoryImpl(database.stationDao(), iRailApi)
     val routeRepository: RouteRepository = RouteRepositoryImpl(database.routeDao())
     val tripObservationRepository: TripObservationRepository =
         TripObservationRepositoryImpl(database.tripObservationDao())
@@ -90,13 +87,7 @@ class AppContainer(context: Context) {
 
     /** The risk engine (spec 03): pure domain classes, shared by Route Detail and Insights. */
     val getSafestDeparture: GetSafestDepartureUseCase = TransferRiskCalculator().let { transferRisk ->
-        GetSafestDepartureUseCase(
-            transferRisk = transferRisk,
-            weather = WeatherImpactCalculator(),
-            live = LiveDelayEstimator(transferRisk),
-            chronic = ChronicLatenessCalculator(),
-            clock = clock,
-        )
+        GetSafestDepartureUseCase(transferRisk, LiveDelayEstimator(transferRisk), clock)
     }
 
     /** Background logging (spec 06): the job the TripLoggingWorker runs, and its on/off switch. */

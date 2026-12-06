@@ -25,7 +25,7 @@ Destinations are `@Serializable` data objects/classes implementing `NavKey` (`ui
 
 - Each screen: `XxxScreen(viewModel, onNavigate…)` (stateful, collects `uiState` with `collectAsStateWithLifecycle()`) → `XxxContent(state, onEvent…)` (stateless, previewable).
 - Each ViewModel exposes one `StateFlow<XxxUiState>` (data class) and public functions for user events. Errors as `@StringRes Int? message` + `onMessageShown()`, shown once as a Snackbar.
-- Editor forms (Route, Trip Observation) are a `@Serializable` data class kept in `SavedStateHandle` via the `saved { … }` delegate (`androidx.lifecycle.serialization`), so typed input survives process death. That is why the domain `Station` is `@Serializable` (plain Kotlin, no Android).
+- Editor forms (Route, Trip Observation) are a plain data class in the ViewModel's `MutableStateFlow`. They survive rotation (the ViewModel does); they are not kept across process death (deliberately: rare, and not worth the extra code).
 - Shared stateless components in `ui/components`: `RouteCard`, `DepartureRow`, `RiskChip`, `RiskCard`, `ReliabilityCard`, `OfflineBanner`, `StationPicker`, `DayChips`, `TripObservationRow`, `EmptyState`.
 - Each screen has at least one `@Preview` of its Content.
 
@@ -70,7 +70,7 @@ Destinations are `@Serializable` data objects/classes implementing `NavKey` (`ui
 ### 6. Trip Observation Editor — `TripObservationEditor(observationId?, routeId?)`
 - Route dropdown (`ExposedDropdownMenuBox`), train number `TextField`, date + scheduled time pickers, delay fields (number keyboard): departure delay, arrival delay, connecting departure delay (hidden for Direct Route), transfer time S (hidden for Direct Route), platform `TextField`, `Switch` "Afgeschaft".
 - Read-only computed "Aansluiting gemist: ja/nee" updated live.
-- Weather is fetched on save when online (fields left null otherwise); not editable.
+- Weather is fetched on save of a **new** observation when online (fields left null otherwise); an edited observation keeps its stored weather. Not editable.
 - Save `Button`; delete icon in edit mode with confirm dialog. Validation: Route chosen, train non-empty, delays integers in −5…300, transfer time S an integer ≥ 0. The train number is stored without spaces and in capitals ("ic 1832" → `IC1832`), so it matches iRail's short names.
 - New observations get `isManual = true`; editing an auto-logged one keeps `isManual = false`.
 
@@ -95,5 +95,5 @@ Destinations are `@Serializable` data objects/classes implementing `NavKey` (`ui
 ## Acceptance criteria
 
 - All 8 screens reachable; ids passed via NavKeys; back behaves as described.
-- Process death / rotation keeps the back stack and form input (`rememberNavBackStack` + `SavedStateHandle`/`rememberSaveable`).
+- Rotation keeps the back stack and form input; process death keeps the back stack (`rememberNavBackStack`).
 - No hard-coded user-facing strings in Kotlin.

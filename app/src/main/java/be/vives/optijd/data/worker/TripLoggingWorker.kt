@@ -16,10 +16,10 @@ class TripLoggingWorker(appContext: Context, params: WorkerParameters) : Corouti
         // WorkManager creates the worker itself, so it takes its dependencies from the one
         // AppContainer instead of a constructor (no custom WorkerFactory needed).
         val container = (applicationContext as OpTijdApplication).container
-        val result = container.recordTripObservations()
-        // A failed Route is skipped and tried again next run; the log shows why it failed.
-        result.failures.forEach { Log.w(TAG, "Logging a Route failed", it) }
-        return if (result.retry) Result.retry() else Result.success()
+        val failures = container.recordTripObservations()
+        // A failed Route is tried again next hourly run; the log shows why it failed.
+        failures.forEach { Log.w(TAG, "Logging a Route failed", it) }
+        return Result.success()
     }
 
     private companion object {

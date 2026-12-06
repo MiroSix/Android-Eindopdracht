@@ -11,9 +11,7 @@ import be.vives.optijd.domain.model.Journey
 import be.vives.optijd.domain.model.Route
 import be.vives.optijd.domain.model.TripObservation
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
-import java.io.IOException
 import java.time.Clock
 import java.time.Duration
 import java.time.Instant
@@ -22,16 +20,12 @@ import java.time.LocalTime
 import java.time.ZoneId
 
 /**
- * What one run of [RecordTripObservationsUseCase] went through: the error of every Route that
- * failed (for the worker's log), and whether the worker should retry because the network failed
- * for every Route it tried.
- */
-data class RecordResult(val failures: List<Exception>, val retry: Boolean)
-
-/**
  * Background logging (spec 06): records a Trip Observation for every Journey in the Departure
  * Window of each Route of the signed-in user, for yesterday and today, once all those trains have
  * arrived (ADR 0002). Called by the TripLoggingWorker every hour.
+ *
+ * Returns the error of every Route that failed, for the worker's log. No retry is needed: a failed
+ * date keeps its old lastLoggedDate, so the next hourly run tries it again.
  */
 class RecordTripObservationsUseCase(
     private val authRepository: AuthRepository,
@@ -42,18 +36,16 @@ class RecordTripObservationsUseCase(
     private val settingsRepository: SettingsRepository,
     private val clock: Clock,
 ) {
-    suspend operator fun invoke(): RecordResult {
-        val userId = authRepository.currentUserId.first() ?: return RecordResult(emptyList(), retry = false)
+    suspend operator fun invoke(): List<Exception> {
+        val userId = authRepository.currentUserId.first() ?: return emptyList()
         val minTransfer = settingsRepository.settings.first().minTransferMinutes
         val now = clock.instant()
         val today = now.atZone(BRUSSELS).toLocalDate()
 
         val failures = mutableListOf<Exception>()
-        var routesTried = 0
         for (route in routeRepository.getRoutes(userId)) {
             val dates = datesToLog(route, today, now)
             if (dates.isEmpty()) continue
-            routesTried++
             try {
                 // Yesterday before today: a failure stops this Route, so lastLoggedDate never
                 // jumps over a day that was not logged, and that day is tried again next run.
@@ -72,8 +64,7 @@ class RecordTripObservationsUseCase(
                 failures += e
             }
         }
-        val allNetworkErrors = routesTried > 0 && failures.size == routesTried && failures.all { it is IOException }
-        return RecordResult(failures, retry = allNetworkErrors)
+        return failures
     }
 
     /** Yesterday and/or today, when it is a travel day, not logged yet and every train has arrived. */
@@ -96,8 +87,6 @@ class RecordTripObservationsUseCase(
         val found = mutableListOf<Journey>()
         var from = start
         for (request in 1..MAX_REQUESTS) {
-            // Waiting before every request keeps the worker under iRail's 3 requests per second.
-            delay(REQUEST_INTERVAL_MILLIS)
             val page = journeyRepository.journeysFrom(route, from)
             found += page
             val last = page.maxOfOrNull { it.scheduledDeparture } ?: break
@@ -161,6 +150,5 @@ class RecordTripObservationsUseCase(
         val ARRIVAL_MARGIN: Duration = Duration.ofHours(2)
         val ONE_MINUTE: Duration = Duration.ofMinutes(1)
         const val MAX_REQUESTS = 5
-        const val REQUEST_INTERVAL_MILLIS = 400L
     }
 }

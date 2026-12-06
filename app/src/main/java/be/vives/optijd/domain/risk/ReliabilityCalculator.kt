@@ -16,7 +16,7 @@ data class Reliability(
 )
 
 /** Computes the [Reliability] of a Route from all its Trip Observations, unweighted (spec 03). */
-class ReliabilityCalculator {
+object ReliabilityCalculator {
 
     /** Null when there are fewer than [MIN_SAMPLES] observations. */
     fun calculate(observations: List<TripObservation>): Reliability? {
@@ -37,10 +37,8 @@ class ReliabilityCalculator {
         )
     }
 
-    private companion object {
-        const val MIN_SAMPLES = 5
+    private const val MIN_SAMPLES = 5
 
-        /** A delay of this many minutes or more counts as late. */
-        const val LATE_THRESHOLD = 6
-    }
+    /** A delay of this many minutes or more counts as late. */
+    private const val LATE_THRESHOLD = 6
 }

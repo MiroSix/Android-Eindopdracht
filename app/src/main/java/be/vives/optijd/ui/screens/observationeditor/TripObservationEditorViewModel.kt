@@ -1,12 +1,9 @@
 package be.vives.optijd.ui.screens.observationeditor
 
 import androidx.annotation.StringRes
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
-import androidx.lifecycle.createSavedStateHandle
-import androidx.lifecycle.serialization.saved
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -30,35 +27,29 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.serialization.Serializable
 import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
+import java.time.temporal.ChronoUnit
 
 /**
- * The user's input, kept in SavedStateHandle (@Serializable) so it survives process death.
- * Number fields are kept as typed text, so invalid input can be shown and corrected.
+ * The user's input. Number fields are kept as typed text, so invalid input can be shown and
+ * corrected.
  */
-@Serializable
 data class ObservationForm(
     val routeId: Long? = null,
     val vehicleId: String = "",
-    val dateEpochDay: Long = 0,
-    val timeMinute: Int = 0,
+    val date: LocalDate = LocalDate.ofEpochDay(0),
+    val time: LocalTime = LocalTime.MIDNIGHT,
     val departureDelay: String = "0",
     val arrivalDelay: String = "0",
     val connectingDelay: String = "0",
     val transferTime: String = "",
     val platform: String = "",
     val cancelled: Boolean = false,
-    /** True once an existing observation was copied into the form, so a restored form is not overwritten. */
-    val loaded: Boolean = false,
-) {
-    val date: LocalDate get() = LocalDate.ofEpochDay(dateEpochDay)
-    val time: LocalTime get() = LocalTime.ofSecondOfDay(timeMinute * 60L)
-}
+)
 
 /** Inline validation messages per field; null = valid. */
 data class ObservationFormErrors(
@@ -104,24 +95,13 @@ class TripObservationEditorViewModel(
     private val settingsRepository: SettingsRepository,
     private val isOnline: Flow<Boolean>,
     private val clock: Clock,
-    savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
-
-    private var savedForm by savedStateHandle.saved {
-        // A new observation starts at today and the current time.
-        val now = clock.instant().atZone(BRUSSELS)
-        ObservationForm(
-            routeId = initialRouteId,
-            dateEpochDay = now.toLocalDate().toEpochDay(),
-            timeMinute = now.hour * 60 + now.minute,
-        )
-    }
 
     /** The observation being edited, as stored; keeps what the form does not show (isManual, weather). */
     private var original: TripObservation? = null
 
     private val state = MutableStateFlow(
-        TripObservationEditorUiState(isEditMode = observationId != null, form = savedForm),
+        TripObservationEditorUiState(isEditMode = observationId != null, form = newForm(initialRouteId)),
     )
 
     val uiState: StateFlow<TripObservationEditorUiState> = combine(
@@ -143,48 +123,33 @@ class TripObservationEditorViewModel(
             if (observationId != null) {
                 val observation = tripObservationRepository.getById(userId, observationId)
                 original = observation
-                when {
-                    observation == null -> state.update { it.copy(notFound = true) }
-                    !savedForm.loaded -> updateForm { observation.toForm() }
+                if (observation == null) {
+                    state.update { it.copy(notFound = true) }
+                } else {
+                    updateForm { observation.toForm() }
                 }
             }
             state.update { it.copy(isLoading = false) }
         }
     }
 
-    fun onRouteChange(routeId: Long) {
-        updateForm { copy(routeId = routeId) }
-        state.update { it.copy(errors = it.errors.copy(route = null)) }
-    }
+    // Validation errors are only (re)computed on Save, so the change handlers just update the form.
 
-    fun onVehicleIdChange(value: String) {
-        updateForm { copy(vehicleId = value) }
-        state.update { it.copy(errors = it.errors.copy(vehicleId = null)) }
-    }
+    fun onRouteChange(routeId: Long) = updateForm { copy(routeId = routeId) }
 
-    fun onDateChange(date: LocalDate) = updateForm { copy(dateEpochDay = date.toEpochDay()) }
+    fun onVehicleIdChange(value: String) = updateForm { copy(vehicleId = value) }
 
-    fun onTimeChange(time: LocalTime) = updateForm { copy(timeMinute = time.hour * 60 + time.minute) }
+    fun onDateChange(date: LocalDate) = updateForm { copy(date = date) }
 
-    fun onDepartureDelayChange(value: String) {
-        updateForm { copy(departureDelay = value) }
-        state.update { it.copy(errors = it.errors.copy(departureDelay = null)) }
-    }
+    fun onTimeChange(time: LocalTime) = updateForm { copy(time = time) }
 
-    fun onArrivalDelayChange(value: String) {
-        updateForm { copy(arrivalDelay = value) }
-        state.update { it.copy(errors = it.errors.copy(arrivalDelay = null)) }
-    }
+    fun onDepartureDelayChange(value: String) = updateForm { copy(departureDelay = value) }
 
-    fun onConnectingDelayChange(value: String) {
-        updateForm { copy(connectingDelay = value) }
-        state.update { it.copy(errors = it.errors.copy(connectingDelay = null)) }
-    }
+    fun onArrivalDelayChange(value: String) = updateForm { copy(arrivalDelay = value) }
 
-    fun onTransferTimeChange(value: String) {
-        updateForm { copy(transferTime = value) }
-        state.update { it.copy(errors = it.errors.copy(transferTime = null)) }
-    }
+    fun onConnectingDelayChange(value: String) = updateForm { copy(connectingDelay = value) }
+
+    fun onTransferTimeChange(value: String) = updateForm { copy(transferTime = value) }
 
     fun onPlatformChange(value: String) = updateForm { copy(platform = value) }
 
@@ -234,11 +199,14 @@ class TripObservationEditorViewModel(
         state.update { it.copy(message = null) }
     }
 
-    /** Changes the form in the UI state and in SavedStateHandle at once. */
     private fun updateForm(change: ObservationForm.() -> ObservationForm) {
-        val form = state.value.form.change()
-        savedForm = form
-        state.update { it.copy(form = form) }
+        state.update { it.copy(form = it.form.change()) }
+    }
+
+    /** A new observation starts at today and the current time (to the minute). */
+    private fun newForm(routeId: Long?): ObservationForm {
+        val now = clock.instant().atZone(BRUSSELS)
+        return ObservationForm(routeId = routeId, date = now.toLocalDate(), time = now.toLocalTime().truncatedTo(ChronoUnit.MINUTES))
     }
 
     private fun validate(form: ObservationForm, route: Route?): ObservationFormErrors {
@@ -261,14 +229,14 @@ class TripObservationEditorViewModel(
     private fun delayError(value: String): Int? =
         if (value.trim().toIntOrNull() in DELAY_RANGE) null else R.string.error_delay_range
 
-    /** Builds the observation to store; fetches the weather when online (null fields otherwise). */
+    /**
+     * Builds the observation to store. A new observation gets the weather of its departure hour
+     * (when online, null fields otherwise); an edited one keeps the weather stored before.
+     */
     private suspend fun ObservationForm.toObservation(route: Route, minTransfer: Int): TripObservation {
         val scheduledDeparture = date.atTime(time).atZone(BRUSSELS).toInstant()
         val previous = original
-        // Same Route and departure as stored: keep the weather logged back then (a fetch now could
-        // return different values for that hour). Otherwise fetch it for the new departure.
-        val sameTrip = previous != null && previous.routeId == route.id && previous.scheduledDeparture == scheduledDeparture
-        val weather = if (sameTrip) null else fetchWeather(route, scheduledDeparture)
+        val weather = if (previous == null) fetchWeather(route, scheduledDeparture) else null
         val arrivalDelay = arrivalDelay.trim().toInt()
         val connectingDelay = if (route.isDirect) null else connectingDelay.trim().toInt()
         val transferTime = if (route.isDirect) null else transferTime.trim().toInt()
@@ -285,10 +253,10 @@ class TripObservationEditorViewModel(
             missedTransfer = if (route.isDirect) false else isMissed(cancelled, arrivalDelay, connectingDelay!!, transferTime!!, minTransfer),
             cancelled = cancelled,
             platform = platform.trim().ifEmpty { null },
-            temperature = if (sameTrip) previous!!.temperature else weather?.temperature,
-            precipitation = if (sameTrip) previous!!.precipitation else weather?.precipitation,
-            windGusts = if (sameTrip) previous!!.windGusts else weather?.windGusts,
-            recordedAt = if (sameTrip) previous!!.recordedAt else clock.instant(),
+            temperature = if (previous != null) previous.temperature else weather?.temperature,
+            precipitation = if (previous != null) previous.precipitation else weather?.precipitation,
+            windGusts = if (previous != null) previous.windGusts else weather?.windGusts,
+            recordedAt = previous?.recordedAt ?: clock.instant(),
             isManual = previous?.isManual ?: true,
         )
     }
@@ -325,7 +293,6 @@ class TripObservationEditorViewModel(
                         settingsRepository = container.settingsRepository,
                         isOnline = container.isOnline,
                         clock = container.clock,
-                        savedStateHandle = createSavedStateHandle(),
                     )
                 }
             }
@@ -350,14 +317,13 @@ private fun TripObservation.toForm(): ObservationForm {
     return ObservationForm(
         routeId = routeId,
         vehicleId = vehicleId,
-        dateEpochDay = local.toLocalDate().toEpochDay(),
-        timeMinute = local.hour * 60 + local.minute,
+        date = local.toLocalDate(),
+        time = local.toLocalTime().truncatedTo(ChronoUnit.MINUTES),
         departureDelay = departureDelay.toString(),
         arrivalDelay = arrivalDelay.toString(),
         connectingDelay = (connectingDepartureDelay ?: 0).toString(),
         transferTime = transferTime?.toString().orEmpty(),
         platform = platform.orEmpty(),
         cancelled = cancelled,
-        loaded = true,
     )
 }

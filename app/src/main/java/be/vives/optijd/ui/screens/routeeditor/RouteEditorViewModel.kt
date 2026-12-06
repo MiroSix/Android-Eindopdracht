@@ -1,12 +1,9 @@
 package be.vives.optijd.ui.screens.routeeditor
 
 import androidx.annotation.StringRes
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
-import androidx.lifecycle.createSavedStateHandle
-import androidx.lifecycle.serialization.saved
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -32,19 +29,17 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.serialization.Serializable
 import java.time.DayOfWeek
+import java.time.Duration
 import java.time.LocalTime
 
 /** The three Station fields of the editor. */
 enum class StationField { FROM, TO, TRANSFER }
 
 /**
- * The user's input. It is @Serializable so it is kept in SavedStateHandle and survives process
- * death. A `…Query` is the text in a Station field; the Station itself is only set once the user
- * picks one from the suggestions. Days are DayOfWeek values (1 = Monday), times minutes since midnight.
+ * The user's input. A `…Query` is the text in a Station field; the Station itself is only set
+ * once the user picks one from the suggestions.
  */
-@Serializable
 data class RouteForm(
     val label: String = "",
     val from: Station? = null,
@@ -54,11 +49,9 @@ data class RouteForm(
     val hasTransfer: Boolean = false,
     val transfer: Station? = null,
     val transferQuery: String = "",
-    val days: Set<Int> = setOf(1, 2, 3, 4, 5),
-    val windowStartMinute: Int = 7 * 60,
-    val windowEndMinute: Int = 9 * 60,
-    /** True once an existing Route was copied into the form, so a restored form is not overwritten. */
-    val loaded: Boolean = false,
+    val days: Set<DayOfWeek> = DayOfWeek.entries.take(5).toSet(), // Monday to Friday
+    val windowStart: LocalTime = LocalTime.of(7, 0),
+    val windowEnd: LocalTime = LocalTime.of(9, 0),
 )
 
 /** Inline validation messages per field; null = valid. */
@@ -102,16 +95,9 @@ class RouteEditorViewModel(
     private val routeRepository: RouteRepository,
     stationRepository: StationRepository,
     isOnline: Flow<Boolean>,
-    savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
-    private var savedForm by savedStateHandle.saved { RouteForm() }
-
-    private val state = MutableStateFlow(RouteEditorUiState(
-            isEditMode = routeId != null,
-            isLoading = routeId != null && !savedForm.loaded,
-            form = savedForm,
-        ),)
+    private val state = MutableStateFlow(RouteEditorUiState(isEditMode = routeId != null, isLoading = routeId != null))
 
     // Searches only while a Station field is being typed in.
     // Keyed on field and query: other form changes do not search again, and switching fields
@@ -136,23 +122,20 @@ class RouteEditorViewModel(
         }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), state.value)
 
     init {
-        if (routeId != null && !savedForm.loaded) {
+        if (routeId != null) {
             viewModelScope.launch {
                 val route = routeRepository.observeRoute(userId, routeId).first()
-                if (route == null) {
-                    state.update { it.copy(notFound = true, isLoading = false) }
-                } else {
-                    updateForm { route.toForm() }
-                    state.update { it.copy(isLoading = false) }
+                state.update {
+                    if (route == null) it.copy(notFound = true, isLoading = false)
+                    else it.copy(form = route.toForm(), isLoading = false)
                 }
             }
         }
     }
 
-    fun onLabelChange(label: String) {
-        updateForm { copy(label = label) }
-        state.update { it.copy(errors = it.errors.copy(label = null)) }
-    }
+    // Validation errors are only (re)computed on Save, so the change handlers just update the form.
+
+    fun onLabelChange(label: String) = updateForm { copy(label = label) }
 
     /** Typing in a Station field clears the chosen Station until a suggestion is picked again. */
     fun onStationQueryChange(field: StationField, query: String) {
@@ -163,7 +146,7 @@ class RouteEditorViewModel(
                 StationField.TRANSFER -> copy(transferQuery = query, transfer = null)
             }
         }
-        state.update { it.copy(activeField = field, errors = it.errors.clear(field)) }
+        state.update { it.copy(activeField = field) }
     }
 
     fun onStationSelected(field: StationField, station: Station) {
@@ -174,28 +157,17 @@ class RouteEditorViewModel(
                 StationField.TRANSFER -> copy(transfer = station, transferQuery = station.name)
             }
         }
-        state.update { it.copy(activeField = null, errors = it.errors.clear(field)) }
+        state.update { it.copy(activeField = null) }
     }
 
-    fun onTransferToggle(hasTransfer: Boolean) {
-        updateForm { copy(hasTransfer = hasTransfer) }
-        state.update { it.copy(errors = it.errors.copy(transfer = null)) }
-    }
+    fun onTransferToggle(hasTransfer: Boolean) = updateForm { copy(hasTransfer = hasTransfer) }
 
-    fun onDayToggle(day: DayOfWeek) {
-        updateForm { copy(days = if (day.value in days) days - day.value else days + day.value) }
-        state.update { it.copy(errors = it.errors.copy(days = null)) }
-    }
+    fun onDayToggle(day: DayOfWeek) =
+        updateForm { copy(days = if (day in days) days - day else days + day) }
 
-    fun onWindowStartChange(time: LocalTime) {
-        updateForm { copy(windowStartMinute = time.toSecondOfDay() / 60) }
-        state.update { it.copy(errors = it.errors.copy(window = null)) }
-    }
+    fun onWindowStartChange(time: LocalTime) = updateForm { copy(windowStart = time) }
 
-    fun onWindowEndChange(time: LocalTime) {
-        updateForm { copy(windowEndMinute = time.toSecondOfDay() / 60) }
-        state.update { it.copy(errors = it.errors.copy(window = null)) }
-    }
+    fun onWindowEndChange(time: LocalTime) = updateForm { copy(windowEnd = time) }
 
     fun onSave() {
         val current = state.value
@@ -236,11 +208,8 @@ class RouteEditorViewModel(
         state.update { it.copy(message = null) }
     }
 
-    /** Changes the form in the UI state and in SavedStateHandle at once. */
     private fun updateForm(change: RouteForm.() -> RouteForm) {
-        val form = state.value.form.change()
-        savedForm = form
-        state.update { it.copy(form = form) }
+        state.update { it.copy(form = it.form.change()) }
     }
 
     private fun validate(form: RouteForm): RouteFormErrors {
@@ -261,8 +230,8 @@ class RouteEditorViewModel(
             },
             days = if (form.days.isEmpty()) R.string.error_no_days else null,
             window = when {
-                form.windowStartMinute >= form.windowEndMinute -> R.string.error_window_order
-                form.windowEndMinute - form.windowStartMinute > MAX_WINDOW_MINUTES -> R.string.error_window_too_long
+                !form.windowStart.isBefore(form.windowEnd) -> R.string.error_window_order
+                Duration.between(form.windowStart, form.windowEnd) > MAX_WINDOW -> R.string.error_window_too_long
                 else -> null
             },
         )
@@ -270,7 +239,7 @@ class RouteEditorViewModel(
 
     companion object {
         /** A Departure Window is at most 3 hours (spec 01), to limit iRail requests of the worker. */
-        private const val MAX_WINDOW_MINUTES = 180
+        private val MAX_WINDOW: Duration = Duration.ofHours(3)
 
         fun factory(routeId: Long?, userId: String): ViewModelProvider.Factory = viewModelFactory {
             initializer {
@@ -281,7 +250,6 @@ class RouteEditorViewModel(
                     routeRepository = container.routeRepository,
                     stationRepository = container.stationRepository,
                     isOnline = container.isOnline,
-                    savedStateHandle = createSavedStateHandle(),
                 )
             }
         }
@@ -294,12 +262,6 @@ private fun RouteForm.queryOf(field: StationField): String = when (field) {
     StationField.TRANSFER -> transferQuery
 }
 
-private fun RouteFormErrors.clear(field: StationField): RouteFormErrors = when (field) {
-    StationField.FROM -> copy(from = null)
-    StationField.TO -> copy(to = null)
-    StationField.TRANSFER -> copy(transfer = null)
-}
-
 private fun Route.toForm() = RouteForm(
     label = label,
     from = from,
@@ -309,10 +271,9 @@ private fun Route.toForm() = RouteForm(
     hasTransfer = transfer != null,
     transfer = transfer,
     transferQuery = transfer?.name.orEmpty(),
-    days = travelDays.map { it.value }.toSet(),
-    windowStartMinute = windowStart.toSecondOfDay() / 60,
-    windowEndMinute = windowEnd.toSecondOfDay() / 60,
-    loaded = true,
+    days = travelDays,
+    windowStart = windowStart,
+    windowEnd = windowEnd,
 )
 
 /** Only called after validation, so the required Stations are set. */
@@ -322,7 +283,7 @@ private fun RouteForm.toRoute(id: Long) = Route(
     from = requireNotNull(from),
     to = requireNotNull(to),
     transfer = if (hasTransfer) transfer else null,
-    travelDays = days.map { DayOfWeek.of(it) }.toSet(),
-    windowStart = LocalTime.ofSecondOfDay(windowStartMinute * 60L),
-    windowEnd = LocalTime.ofSecondOfDay(windowEndMinute * 60L),
+    travelDays = days,
+    windowStart = windowStart,
+    windowEnd = windowEnd,
 )

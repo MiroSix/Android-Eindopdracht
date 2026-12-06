@@ -157,8 +157,8 @@ fun RouteEditorContent(
     val colors = OpTijdTheme.colors
     val typography = OpTijdTheme.typography
     val form = state.form
-    val start = LocalTime.ofSecondOfDay(form.windowStartMinute * 60L)
-    val end = LocalTime.ofSecondOfDay(form.windowEndMinute * 60L)
+    val start = form.windowStart
+    val end = form.windowEnd
     // Which time picker is open; saveable, so an open picker survives rotation.
     var picking by rememberSaveable { mutableStateOf<WindowEnd?>(null) }
 
@@ -205,7 +205,7 @@ fun RouteEditorContent(
 
                 Column(verticalArrangement = Arrangement.spacedBy(dimens.spacingSm)) {
                     Text(text = stringResource(R.string.route_days), style = typography.label, color = colors.text)
-                    DayChips(selected = form.days.map { DayOfWeek.of(it) }.toSet(), onToggle = onDayToggle)
+                    DayChips(selected = form.days, onToggle = onDayToggle)
                     state.errors.days?.let { ErrorText(stringResource(it)) }
                 }
 

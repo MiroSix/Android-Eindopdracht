@@ -3,17 +3,14 @@ package be.vives.optijd.domain.usecase
 import be.vives.optijd.domain.model.HourlyWeather
 import be.vives.optijd.domain.model.Journey
 import be.vives.optijd.domain.model.TripObservation
-import be.vives.optijd.domain.risk.ChronicLatenessCalculator
 import be.vives.optijd.domain.risk.LiveDelayEstimator
 import be.vives.optijd.domain.risk.RiskTestData.brussels
 import be.vives.optijd.domain.risk.RiskTestData.now
 import be.vives.optijd.domain.risk.RiskTestData.obs
 import be.vives.optijd.domain.risk.SkipReason
-import be.vives.optijd.domain.risk.StepDetail
 import be.vives.optijd.domain.risk.StepResult
 import be.vives.optijd.domain.risk.TransferRiskCalculator
 import be.vives.optijd.domain.risk.WeatherCategory
-import be.vives.optijd.domain.risk.WeatherImpactCalculator
 import be.vives.optijd.fake.TestData
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -27,9 +24,7 @@ class GetSafestDepartureUseCaseTest {
     private val transferRisk = TransferRiskCalculator(halfLifeDays = Double.POSITIVE_INFINITY)
     private val useCase = GetSafestDepartureUseCase(
         transferRisk = transferRisk,
-        weather = WeatherImpactCalculator(),
         live = LiveDelayEstimator(transferRisk),
-        chronic = ChronicLatenessCalculator(),
         clock = Clock.fixed(now, ZoneId.of("Europe/Brussels")),
     )
 
@@ -107,19 +102,17 @@ class GetSafestDepartureUseCaseTest {
         )
 
         val breakdown = result.risks.single { it.journey === ic1832 }.breakdown!!
-        assertEquals(0.231, (breakdown.basic as StepResult.Applied).probability, TOLERANCE)
-        val weather = breakdown.weather as StepResult.Applied
-        assertEquals(0.346, weather.probability, TOLERANCE)
-        val weatherDetail = weather.detail as StepDetail.Weather
-        assertEquals(WeatherCategory.RAIN, weatherDetail.category)
-        assertEquals(1.8, weatherDetail.delta, 1e-9)
-        val live = breakdown.live as StepResult.Applied
-        assertEquals(0.455, live.probability, TOLERANCE)
-        assertEquals(StepDetail.Live(liveDelay = 3, alpha = 0.5, similarCount = 9), live.detail)
-        val chronic = (breakdown.chronic as StepResult.Applied).detail as StepDetail.Chronic
-        assertEquals(0.55, chronic.pTrain, 1e-9)
-        assertEquals(0.25, chronic.pRoute, 1e-9)
-        assertEquals(0.5, chronic.c, 1e-9)
+        assertEquals(0.231, breakdown.basic.probability!!, TOLERANCE)
+        assertEquals(4, breakdown.margin)
+        assertEquals(0.346, breakdown.weather.probability!!, TOLERANCE)
+        assertEquals(WeatherCategory.RAIN, breakdown.weatherCategory)
+        assertEquals(1.8, breakdown.weatherDelta, 1e-9)
+        assertEquals(0.455, breakdown.live.probability!!, TOLERANCE)
+        assertEquals(9, breakdown.live.sampleSize)
+        assertEquals(0.5, breakdown.alpha, 1e-9)
+        assertEquals(0.55, breakdown.chronic.probability!!, 1e-9)
+        assertEquals(0.25, breakdown.routeLateShare, 1e-9)
+        assertEquals(0.5, breakdown.c, 1e-9)
         assertEquals(0.600, breakdown.finalRisk!!, TOLERANCE)
 
         // IC 2034 at 07:12: margin 10, no weather, live +0 at departure (α 0.8), too few trips for step 4.
@@ -159,7 +152,7 @@ class GetSafestDepartureUseCaseTest {
         val result = useCase(transferRoute, listOf(journey), history.take(3), { rain }, m = 2)
 
         val breakdown = result.risks.single().breakdown!!
-        assertEquals(StepResult.Skipped(SkipReason.TOO_LITTLE_DATA, 3), breakdown.basic)
+        assertEquals(StepResult.skipped(SkipReason.TOO_LITTLE_DATA, 3), breakdown.basic)
         assertNull(breakdown.finalRisk)
         assertNull(result.safest)
     }
@@ -173,9 +166,9 @@ class GetSafestDepartureUseCaseTest {
         fun weatherStep(observations: List<TripObservation>, forecast: HourlyWeather?) =
             useCase(transferRoute, listOf(journey), observations, { forecast }, m = 2).risks.single().breakdown!!.weather
 
-        assertEquals(SkipReason.NO_WEATHER_DATA, (weatherStep(history, null) as StepResult.Skipped).reason)
-        assertEquals(SkipReason.NO_BAD_WEATHER_FORECAST, (weatherStep(history, dry) as StepResult.Skipped).reason)
-        assertEquals(SkipReason.TOO_LITTLE_DATA, (weatherStep(noWeatherHistory, rain) as StepResult.Skipped).reason)
+        assertEquals(SkipReason.NO_WEATHER_DATA, weatherStep(history, null).skipReason)
+        assertEquals(SkipReason.NO_BAD_WEATHER_FORECAST, weatherStep(history, dry).skipReason)
+        assertEquals(SkipReason.TOO_LITTLE_DATA, weatherStep(noWeatherHistory, rain).skipReason)
     }
 
     @Test
@@ -187,7 +180,7 @@ class GetSafestDepartureUseCaseTest {
 
         val breakdown = useCase(transferRoute, listOf(journey), observations, { rain }, m = 2).risks.single().breakdown!!
 
-        assertEquals(SkipReason.TOO_LITTLE_DATA, (breakdown.weather as StepResult.Skipped).reason)
+        assertEquals(SkipReason.TOO_LITTLE_DATA, breakdown.weather.skipReason)
         assertNull(breakdown.finalRisk)
     }
 

@@ -8,8 +8,8 @@ interface StationRepository {
     fun search(query: String): Flow<List<Station>>
 
     /**
-     * Downloads all Stations from iRail when the cache is empty or older than 30 days;
-     * otherwise does nothing. Throws on a network error.
+     * Downloads all Stations from iRail when the cache is empty; otherwise does nothing.
+     * Throws on a network error.
      */
     suspend fun ensureStationsCached()
 }

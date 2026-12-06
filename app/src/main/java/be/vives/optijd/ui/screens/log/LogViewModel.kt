@@ -1,10 +1,8 @@
 package be.vives.optijd.ui.screens.log
 
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
-import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -14,6 +12,7 @@ import be.vives.optijd.data.repository.TripObservationRepository
 import be.vives.optijd.domain.model.Route
 import be.vives.optijd.domain.model.TripObservation
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -42,11 +41,9 @@ class LogViewModel(
     userId: String,
     routeRepository: RouteRepository,
     tripObservationRepository: TripObservationRepository,
-    private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
 
-    // In SavedStateHandle, so the chosen filter survives process death.
-    private val selectedRouteId: StateFlow<Long?> = savedStateHandle.getStateFlow(KEY_ROUTE_ID, null)
+    private val selectedRouteId = MutableStateFlow<Long?>(null)
 
     private val routes = routeRepository.observeRoutes(userId)
 
@@ -76,12 +73,10 @@ class LogViewModel(
 
     /** [routeId] null shows all Routes. */
     fun onFilterChange(routeId: Long?) {
-        savedStateHandle[KEY_ROUTE_ID] = routeId
+        selectedRouteId.value = routeId
     }
 
     companion object {
-        private const val KEY_ROUTE_ID = "routeId"
-
         fun factory(userId: String): ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val container = (this[APPLICATION_KEY] as OpTijdApplication).container
@@ -89,7 +84,6 @@ class LogViewModel(
                     userId,
                     container.routeRepository,
                     container.tripObservationRepository,
-                    createSavedStateHandle(),
                 )
             }
         }

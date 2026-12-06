@@ -331,7 +331,7 @@ private fun TripObservationEditorContentPreview() {
             state = TripObservationEditorUiState(
                 isLoading = false,
                 routes = listOf(route),
-                form = ObservationForm(routeId = 1, vehicleId = "IC1832", dateEpochDay = 20_423, timeMinute = 462, arrivalDelay = "5", transferTime = "6"),
+                form = ObservationForm(routeId = 1, vehicleId = "IC1832", date = LocalDate.ofEpochDay(20_423), time = LocalTime.of(7, 42), arrivalDelay = "5", transferTime = "6"),
                 showTransferFields = true,
                 missedTransfer = true,
             ),

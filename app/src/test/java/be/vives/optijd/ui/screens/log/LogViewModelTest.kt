@@ -1,6 +1,5 @@
 package be.vives.optijd.ui.screens.log
 
-import androidx.lifecycle.SavedStateHandle
 import be.vives.optijd.MainDispatcherRule
 import be.vives.optijd.fake.FakeRouteRepository
 import be.vives.optijd.fake.FakeTripObservationRepository
@@ -32,7 +31,7 @@ class LogViewModelTest {
     }
 
     private fun TestScope.viewModel(): LogViewModel {
-        val viewModel = LogViewModel("ann", routes, observations, SavedStateHandle())
+        val viewModel = LogViewModel("ann", routes, observations)
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
         return viewModel
     }

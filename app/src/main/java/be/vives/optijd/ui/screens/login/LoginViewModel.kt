@@ -1,11 +1,9 @@
 package be.vives.optijd.ui.screens.login
 
 import androidx.annotation.StringRes
-import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.ViewModelProvider.AndroidViewModelFactory.Companion.APPLICATION_KEY
-import androidx.lifecycle.createSavedStateHandle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
@@ -40,22 +38,12 @@ data class LoginUiState(
  * messages. It does not navigate: when sign-in succeeds the auth gate in OpTijdApp switches
  * to Routes (spec 04).
  */
-class LoginViewModel(
-    private val authRepository: AuthRepository,
-    private val savedStateHandle: SavedStateHandle,
-) : ViewModel() {
+class LoginViewModel(private val authRepository: AuthRepository) : ViewModel() {
 
-    // Email and mode survive process death via SavedStateHandle; the password deliberately not.
-    private val _uiState = MutableStateFlow(
-        LoginUiState(
-            email = savedStateHandle[KEY_EMAIL] ?: "",
-            isRegisterMode = savedStateHandle[KEY_REGISTER_MODE] ?: false,
-        ),
-    )
+    private val _uiState = MutableStateFlow(LoginUiState())
     val uiState: StateFlow<LoginUiState> = _uiState.asStateFlow()
 
     fun onEmailChange(email: String) {
-        savedStateHandle[KEY_EMAIL] = email
         _uiState.update { it.copy(email = email, emailError = null) }
     }
 
@@ -64,9 +52,7 @@ class LoginViewModel(
     }
 
     fun onToggleMode() {
-        val registerMode = !_uiState.value.isRegisterMode
-        savedStateHandle[KEY_REGISTER_MODE] = registerMode
-        _uiState.update { it.copy(isRegisterMode = registerMode) }
+        _uiState.update { it.copy(isRegisterMode = !it.isRegisterMode) }
     }
 
     /** Signs in, or registers in register mode, after validating both fields. */
@@ -145,16 +131,13 @@ class LoginViewModel(
     }
 
     companion object {
-        private const val KEY_EMAIL = "email"
-        private const val KEY_REGISTER_MODE = "registerMode"
-
         /** Firebase's own minimum password length. */
         private const val MIN_PASSWORD_LENGTH = 6
 
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val app = this[APPLICATION_KEY] as OpTijdApplication
-                LoginViewModel(app.container.authRepository, createSavedStateHandle())
+                LoginViewModel(app.container.authRepository)
             }
         }
     }
