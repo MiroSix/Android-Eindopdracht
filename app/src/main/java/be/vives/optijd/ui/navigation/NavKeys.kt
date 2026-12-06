@@ -18,9 +18,20 @@ data object Routes : NavKey
 @Serializable
 data class RouteEditor(val routeId: Long? = null) : NavKey
 
-/** One Route: Reliability, live Journeys and the risk breakdown of a tapped Departure. */
+/** One Route: Reliability and live Journeys. */
 @Serializable
 data class RouteDetail(val routeId: Long) : NavKey
+
+/**
+ * Insights of a Route. [vehicleId] and [scheduledDeparture] (epoch millis) identify the Departure
+ * that was tapped on Route Detail; both null when opened from the "Inzichten" button.
+ */
+@Serializable
+data class Insights(
+    val routeId: Long,
+    val vehicleId: String? = null,
+    val scheduledDeparture: Long? = null,
+) : NavKey
 
 /** The Log of Trip Observations, the second tab. */
 @Serializable
@@ -29,3 +40,7 @@ data object Log : NavKey
 /** Create a Trip Observation ([observationId] null, optionally for [routeId]) or edit one. */
 @Serializable
 data class TripObservationEditor(val observationId: Long? = null, val routeId: Long? = null) : NavKey
+
+/** Settings, the third tab. */
+@Serializable
+data object Settings : NavKey

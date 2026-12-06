@@ -1,6 +1,9 @@
 package be.vives.optijd.di
 
 import android.content.Context
+import androidx.datastore.core.DataStore
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.preferencesDataStore
 import androidx.room.Room
 import be.vives.optijd.data.auth.AuthRepository
 import be.vives.optijd.data.auth.FirebaseAuthRepository
@@ -20,6 +23,8 @@ import be.vives.optijd.data.repository.TripObservationRepository
 import be.vives.optijd.data.repository.TripObservationRepositoryImpl
 import be.vives.optijd.data.repository.WeatherRepository
 import be.vives.optijd.data.repository.WeatherRepositoryImpl
+import be.vives.optijd.data.settings.SettingsRepository
+import be.vives.optijd.data.settings.SettingsRepositoryImpl
 import be.vives.optijd.data.worker.WorkScheduler
 import be.vives.optijd.domain.risk.LiveDelayEstimator
 import be.vives.optijd.domain.risk.TransferRiskCalculator
@@ -34,6 +39,9 @@ import retrofit2.Retrofit
 import retrofit2.converter.moshi.MoshiConverterFactory
 import java.time.Clock
 import java.time.ZoneId
+
+// Top-level delegate: DataStore must exist only once per file in the whole process.
+private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
 /** Manual dependency injection: creates and holds the app-wide singletons. */
 class AppContainer(context: Context) {
@@ -65,6 +73,8 @@ class AppContainer(context: Context) {
 
     val authRepository: AuthRepository = FirebaseAuthRepository(Firebase.auth)
 
+    val settingsRepository: SettingsRepository =
+        SettingsRepositoryImpl(context.applicationContext.settingsDataStore)
     val stationRepository: StationRepository = StationRepositoryImpl(database.stationDao(), iRailApi)
     val routeRepository: RouteRepository = RouteRepositoryImpl(database.routeDao())
     val tripObservationRepository: TripObservationRepository =
@@ -75,18 +85,19 @@ class AppContainer(context: Context) {
     /** True while the device has a working internet connection. */
     val isOnline: Flow<Boolean> = ConnectivityObserver(context.applicationContext).isOnline
 
-    /** The risk engine (spec 03): pure domain classes, used by Route Detail. */
+    /** The risk engine (spec 03): pure domain classes, shared by Route Detail and Insights. */
     val getSafestDeparture: GetSafestDepartureUseCase = TransferRiskCalculator().let { transferRisk ->
         GetSafestDepartureUseCase(transferRisk, LiveDelayEstimator(transferRisk), clock)
     }
 
-    /** Background logging (spec 06): the job the TripLoggingWorker runs. */
+    /** Background logging (spec 06): the job the TripLoggingWorker runs, and its on/off switch. */
     val recordTripObservations = RecordTripObservationsUseCase(
         authRepository = authRepository,
         routeRepository = routeRepository,
         tripObservationRepository = tripObservationRepository,
         journeyRepository = journeyRepository,
         weatherRepository = weatherRepository,
+        settingsRepository = settingsRepository,
         clock = clock,
     )
     val workScheduler = WorkScheduler(context.applicationContext)

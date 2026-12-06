@@ -5,8 +5,8 @@ Builds the history the risk engine needs by recording a Trip Observation for **e
 ## Scheduling — `WorkScheduler`
 
 - `TripLoggingWorker` is a `CoroutineWorker`, enqueued as unique periodic work `"trip_logging"`, every **1 hour**, constraint `NetworkType.CONNECTED`, policy `ExistingPeriodicWorkPolicy.KEEP`.
-- Enqueued whenever a user is logged in (`OpTijdApplication` watches `authRepository.currentUserId`). There is no on/off switch.
-- Cancelled on sign-out.
+- Enqueued when a user is logged in **and** `auto_logging_enabled` is true (checked in `OpTijdApplication` and whenever either changes).
+- Cancelled on sign-out or when the setting is switched off.
 - The worker gets its dependencies from `(applicationContext as OpTijdApplication).container` (no custom WorkerFactory needed).
 
 ## Algorithm — `RecordTripObservationsUseCase` (called by the worker)

@@ -9,13 +9,22 @@ import java.time.Clock
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import java.util.concurrent.ConcurrentHashMap
 
 /** [JourneyRepository] on top of iRail `/connections`. */
 class JourneyRepositoryImpl(private val api: IRailApi, private val clock: Clock) : JourneyRepository {
 
+    // Concurrent map: Route Detail and Insights may use it from different coroutines at once.
+    private val lastJourneysByRoute = ConcurrentHashMap<Long, List<Journey>>()
+
     override suspend fun refresh(route: Route): List<Journey> {
-        return journeysFrom(route, clock.instant())
+        val journeys = journeysFrom(route, clock.instant())
+        // Only reached when the request succeeded, so a failure keeps the previous list.
+        lastJourneysByRoute[route.id] = journeys
+        return journeys
     }
+
+    override fun lastJourneys(routeId: Long): List<Journey>? = lastJourneysByRoute[routeId]
 
     override suspend fun journeysFrom(route: Route, from: Instant): List<Journey> {
         // iRail expects Belgian local time.

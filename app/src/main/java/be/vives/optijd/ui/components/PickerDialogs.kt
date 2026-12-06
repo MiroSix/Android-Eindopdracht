@@ -4,7 +4,6 @@ import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.TimePicker
 import androidx.compose.material3.TimePickerDialog
 import androidx.compose.material3.rememberDatePickerState
@@ -12,12 +11,14 @@ import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import be.vives.optijd.R
+import be.vives.optijd.ui.theme.OpTijdTheme
 import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneOffset
 
-// Material 3 time and date picker dialogs with "OK" / "Annuleren" buttons.
+// Material 3 time and date picker dialogs with the app's buttons and colours. The pickers
+// themselves get their colours from the Material colour scheme mapped in OpTijdTheme.
 
 /** A 24-hour [TimePicker] in a dialog; [onConfirm] gets the chosen time. */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -31,15 +32,18 @@ fun OpTijdTimePickerDialog(
     val state = rememberTimePickerState(initialHour = initial.hour, initialMinute = initial.minute, is24Hour = true)
     TimePickerDialog(
         onDismissRequest = onDismiss,
-        title = { Text(text = title) },
+        title = { Text(text = title, style = OpTijdTheme.typography.heading) },
         confirmButton = {
-            TextButton(onClick = { onConfirm(LocalTime.of(state.hour, state.minute)) }) {
-                Text(stringResource(R.string.action_ok))
-            }
+            OpTijdButton(
+                text = stringResource(R.string.action_ok),
+                onClick = { onConfirm(LocalTime.of(state.hour, state.minute)) },
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+            OpTijdButton(text = stringResource(R.string.action_cancel), onClick = onDismiss, variant = ButtonVariant.SECONDARY)
         },
+        shape = OpTijdTheme.dimens.cardShape,
+        containerColor = OpTijdTheme.colors.background,
     ) {
         TimePicker(state = state)
     }
@@ -58,19 +62,19 @@ fun OpTijdDatePickerDialog(
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
-            TextButton(
+            OpTijdButton(
+                text = stringResource(R.string.action_ok),
                 onClick = {
                     val millis = state.selectedDateMillis
                     if (millis == null) onDismiss()
                     else onConfirm(Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate())
                 },
-            ) {
-                Text(stringResource(R.string.action_ok))
-            }
+            )
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+            OpTijdButton(text = stringResource(R.string.action_cancel), onClick = onDismiss, variant = ButtonVariant.SECONDARY)
         },
+        shape = OpTijdTheme.dimens.cardShape,
     ) {
         DatePicker(state = state)
     }

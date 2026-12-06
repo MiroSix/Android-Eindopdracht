@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -24,13 +23,17 @@ import androidx.navigation3.runtime.rememberNavBackStack
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import be.vives.optijd.data.auth.AuthRepository
+import be.vives.optijd.ui.navigation.Insights
 import be.vives.optijd.ui.navigation.Log
 import be.vives.optijd.ui.navigation.Login
 import be.vives.optijd.ui.navigation.OpTijdBottomBar
 import be.vives.optijd.ui.navigation.RouteDetail
 import be.vives.optijd.ui.navigation.RouteEditor
 import be.vives.optijd.ui.navigation.Routes
+import be.vives.optijd.ui.navigation.Settings
 import be.vives.optijd.ui.navigation.TripObservationEditor
+import be.vives.optijd.ui.screens.insights.InsightsScreen
+import be.vives.optijd.ui.screens.insights.InsightsViewModel
 import be.vives.optijd.ui.screens.log.LogScreen
 import be.vives.optijd.ui.screens.log.LogViewModel
 import be.vives.optijd.ui.screens.login.LoginScreen
@@ -43,6 +46,9 @@ import be.vives.optijd.ui.screens.routeeditor.RouteEditorScreen
 import be.vives.optijd.ui.screens.routeeditor.RouteEditorViewModel
 import be.vives.optijd.ui.screens.routes.RoutesScreen
 import be.vives.optijd.ui.screens.routes.RoutesViewModel
+import be.vives.optijd.ui.screens.settings.SettingsScreen
+import be.vives.optijd.ui.screens.settings.SettingsViewModel
+import be.vives.optijd.ui.theme.OpTijdTheme
 
 /**
  * Root of the UI: the auth gate, the single Navigation 3 back stack and the bottom bar (spec 04).
@@ -74,7 +80,7 @@ fun OpTijdApp(authRepository: AuthRepository) {
     }
 
     if (!authStateKnown) {
-        Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background))
+        Box(Modifier.fillMaxSize().background(OpTijdTheme.colors.background))
         return
     }
 
@@ -84,8 +90,9 @@ fun OpTijdApp(authRepository: AuthRepository) {
 
     // The bar shows on the tab roots and on the screens you reach by browsing the Routes tab.
     val selectedTab: NavKey? = when (backStack.lastOrNull()) {
-        Routes, is RouteDetail -> Routes
+        Routes, is RouteDetail, is Insights -> Routes
         Log -> Log
+        Settings -> Settings
         else -> null
     }
 
@@ -97,6 +104,7 @@ fun OpTijdApp(authRepository: AuthRepository) {
         },
         // Each screen has its own Scaffold that handles the system bars itself.
         contentWindowInsets = WindowInsets(0),
+        containerColor = OpTijdTheme.colors.background,
     ) { innerPadding ->
         NavDisplay(
             backStack = backStack,
@@ -133,6 +141,18 @@ fun OpTijdApp(authRepository: AuthRepository) {
                         viewModel = viewModel(factory = RouteDetailViewModel.factory(key.routeId, uid)),
                         onBack = { backStack.removeLastOrNull() },
                         onEdit = { backStack.add(RouteEditor(key.routeId)) },
+                        onInsights = { backStack.add(Insights(key.routeId)) },
+                        onOpenDeparture = { journey ->
+                            backStack.add(Insights(key.routeId, journey.vehicleId, journey.scheduledDeparture.toEpochMilli()))
+                        },
+                    )
+                }
+                entry<Insights> { key ->
+                    InsightsScreen(
+                        viewModel = viewModel(
+                            factory = InsightsViewModel.factory(key.routeId, uid, key.vehicleId, key.scheduledDeparture),
+                        ),
+                        onBack = { backStack.removeLastOrNull() },
                     )
                 }
                 entry<Log> {
@@ -150,6 +170,9 @@ fun OpTijdApp(authRepository: AuthRepository) {
                         onBack = { backStack.removeLastOrNull() },
                         onClose = { backStack.removeLastOrNull() },
                     )
+                }
+                entry<Settings> {
+                    SettingsScreen(viewModel = viewModel(factory = SettingsViewModel.Factory))
                 }
             },
         )

@@ -12,7 +12,7 @@ OpTijd is a native Android app for train travellers in Belgium: saved Routes, li
 2. `docs/specs/00-overview.md` and the spec of the feature at hand: **the specs are the source of truth** for what the app does and how it looks.
 3. `GLOSSARY.md`: domain names. Use them in code and in specs.
 4. `docs/adr/`: decisions that look surprising without context (e.g. live departures are not stored in Room).
-5. `docs/specs/08-visual-style.md` before you build or restyle any UI: the Material 3 theme (colours, fonts, shapes) and the list of app-specific components.
+5. `docs/specs/08-visual-style.md` before you build or restyle any UI. It is a complete copy of the SkyTracker style; you do not need to open the SkyTracker project.
 
 ## Sources and precedence
 
@@ -65,7 +65,7 @@ On Windows use `gradlew.bat` (or `.\gradlew` in PowerShell). Run `test` and `lin
 
 - Everything visible works completely. Leave out unfinished features, including placeholder buttons.
 - **Strings:** all user-facing text in `res/values/strings.xml`, in **Dutch**. No hard-coded UI strings in Kotlin. Code, identifiers and comments in English.
-- **Theme rule:** colours and text styles come from `MaterialTheme` (`ui/theme`). Use stock Material 3 components; only app-specific composables go in `ui/components`. Plain `dp` values for spacing and sizes are fine (spec 08).
+- **Theme rule:** no colour, font, text size, radius, border width or shadow literal in a screen. Everything comes from `ui/theme` tokens or a shared component in `ui/components` (spec 08).
 - No crashes: handle null / missing data, network errors and an empty database. Show errors in the UI (Snackbar, `StateView` with Retry), never only in Logcat.
 - Offline: check connectivity, show the `OfflineBanner`, and keep the app usable with local data.
 - Use the glossary names (`Route`, `Journey`, `TripObservation`, `Transfer` …). "Connection" only appears inside the iRail DTO layer.
@@ -86,7 +86,7 @@ Build in this order, finishing and testing each step before the next:
 3. Remote APIs and connectivity (02)
 4. Firebase Auth, auth gate, App Check (05)
 5. Screens and Navigation 3 (04)
-6. Risk engine and the risk breakdown on Route Detail (03), including the worked-example test
+6. Risk engine and Insights (03), including the worked-example test
 7. Background logging (06): **do the verification spike first**
 8. Fill test gaps and check coverage (07), finish the README
 

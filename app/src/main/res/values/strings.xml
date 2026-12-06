@@ -39,6 +39,7 @@
     <!-- Navigation (spec 04) -->
     <string name="tab_routes">Trajecten</string>
     <string name="tab_log">Logboek</string>
+    <string name="tab_settings">Instellingen</string>
     <string name="action_back">Terug</string>
     <string name="action_save">Opslaan</string>
     <string name="action_delete">Verwijderen</string>
@@ -104,7 +105,7 @@
     <!-- Route Detail (screen 4) -->
     <string name="action_edit">Bewerken</string>
     <string name="action_refresh">Vernieuwen</string>
-    <string name="action_close">Sluiten</string>
+    <string name="action_insights">Inzichten</string>
     <string name="departures_title">Volgende vertrekken</string>
     <string name="departures_offline">Live gegevens niet beschikbaar</string>
     <string name="departures_empty">Geen vertrekken gevonden voor dit traject.</string>
@@ -124,7 +125,11 @@
     <string name="reliability_too_little">Te weinig gegevens</string>
     <string name="reliability_too_little_hint">Minstens 5 ritten nodig, nu %1$d.</string>
 
-    <!-- Risk breakdown dialog on Route Detail: the risk card and the four steps of the risk engine (spec 03) -->
+    <!-- Insights (screen 7) -->
+    <string name="insights_title">Inzichten</string>
+    <string name="insights_departure_unavailable">Dit vertrek staat niet (meer) in de live lijst. Vernieuw de vertrekken van het traject om het overstaprisico te zien.</string>
+
+    <!-- Risk card and the four steps of the risk engine (screen 7, spec 03) -->
     <string name="risk_title">Overstaprisico</string>
     <string name="risk_too_little">Te weinig gegevens om te voorspellen</string>
     <string name="risk_step_basic">1. Historiek van dit uur</string>
@@ -186,6 +191,14 @@
     <string name="error_observation_duplicate">Deze trein staat op dat tijdstip al in je logboek.</string>
     <string name="error_observation_not_found">Deze rit bestaat niet meer.</string>
 
-    <!-- Logout (Routes top bar) -->
+    <!-- Settings (screen 8) -->
+    <string name="settings_title">Instellingen</string>
+    <string name="settings_min_transfer">Minimale overstaptijd</string>
+    <string name="settings_min_transfer_hint">Zoveel minuten heb je minstens nodig om over te stappen.</string>
+    <string name="settings_auto_logging">Ritten automatisch loggen</string>
+    <string name="settings_auto_logging_hint">Elk uur logt OpTijd op de achtergrond alle treinen van gisteren en vandaag in het vertrekvenster van je trajecten.</string>
+    <string name="settings_account">Account</string>
+    <string name="settings_version">Versie %1$s</string>
+    <string name="signed_in_as">Ingelogd als %1$s</string>
     <string name="action_sign_out">Uitloggen</string>
 </resources>

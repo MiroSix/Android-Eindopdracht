@@ -5,7 +5,6 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.ui.Modifier
 import be.vives.optijd.ui.OpTijdApp
@@ -21,7 +20,7 @@ class MainActivity : ComponentActivity() {
         val container = (application as OpTijdApplication).container
         setContent {
             OpTijdTheme {
-                Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                Surface(modifier = Modifier.fillMaxSize(), color = OpTijdTheme.colors.background) {
                     OpTijdApp(authRepository = container.authRepository)
                 }
             }

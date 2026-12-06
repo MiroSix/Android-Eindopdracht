@@ -11,6 +11,7 @@ import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Before
 import org.junit.Test
@@ -139,10 +140,19 @@ class JourneyRepositoryImplTest {
     }
 
     @Test
-    fun refresh_onServerError_throws() = runTest {
+    fun lastJourneys_beforeAnyRefresh_isNull() {
+        assertNull(repository.lastJourneys(7))
+    }
+
+    @Test
+    fun lastJourneys_afterFailedRefresh_keepsThePreviousList() = runTest {
+        server.enqueueFixture("irail/connections.json")
+        val first = repository.refresh(route(transfer = null))
         server.enqueue(MockResponse.Builder().code(500).build())
 
         assertThrows(HttpException::class.java) { runBlocking { repository.refresh(route(transfer = null)) } }
+
+        assertEquals(first, repository.lastJourneys(7))
     }
 
     @Test
@@ -173,5 +183,6 @@ class JourneyRepositoryImplTest {
         assertEquals("031226", url.queryParameter("date"))
         assertEquals("0730", url.queryParameter("time"))
         assertEquals(listOf("IC1811", "IC1812"), journeys.map { it.vehicleId })
+        assertNull(repository.lastJourneys(7))
     }
 }

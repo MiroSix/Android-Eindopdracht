@@ -135,13 +135,7 @@ class RouteEditorViewModel(
 
     // Validation errors are only (re)computed on Save, so the change handlers just update the form.
 
-    /**
-     * Label, transfer switch, days and window: the screen passes how to change the form. It is
-     * applied to the current form, so two quick events never overwrite each other.
-     */
-    fun onFormChange(change: (RouteForm) -> RouteForm) {
-        state.update { it.copy(form = change(it.form)) }
-    }
+    fun onLabelChange(label: String) = updateForm { copy(label = label) }
 
     /** Typing in a Station field clears the chosen Station until a suggestion is picked again. */
     fun onStationQueryChange(field: StationField, query: String) {
@@ -165,6 +159,15 @@ class RouteEditorViewModel(
         }
         state.update { it.copy(activeField = null) }
     }
+
+    fun onTransferToggle(hasTransfer: Boolean) = updateForm { copy(hasTransfer = hasTransfer) }
+
+    fun onDayToggle(day: DayOfWeek) =
+        updateForm { copy(days = if (day in days) days - day else days + day) }
+
+    fun onWindowStartChange(time: LocalTime) = updateForm { copy(windowStart = time) }
+
+    fun onWindowEndChange(time: LocalTime) = updateForm { copy(windowEnd = time) }
 
     fun onSave() {
         val current = state.value

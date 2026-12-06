@@ -7,6 +7,7 @@ import be.vives.optijd.domain.risk.TransferRiskCalculator
 import be.vives.optijd.domain.usecase.GetSafestDepartureUseCase
 import be.vives.optijd.fake.FakeJourneyRepository
 import be.vives.optijd.fake.FakeRouteRepository
+import be.vives.optijd.fake.FakeSettingsRepository
 import be.vives.optijd.fake.FakeTripObservationRepository
 import be.vives.optijd.fake.FakeWeatherRepository
 import be.vives.optijd.fake.TestData
@@ -48,7 +49,7 @@ class RouteDetailViewModelTest {
 
     private fun TestScope.viewModel(routeId: Long = route.id): RouteDetailViewModel {
         val viewModel = RouteDetailViewModel(
-            routeId, "ann", routes, observations, journeys, weather,
+            routeId, "ann", routes, observations, journeys, weather, FakeSettingsRepository(),
             useCase, isOnline,
         )
         backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
@@ -128,17 +129,16 @@ class RouteDetailViewModelTest {
         assertNotNull(viewModel.uiState.value.departures)
     }
 
-    private fun viaGent(vehicleId: String, departure: String) = TestData.journey(vehicleId, departure).copy(
-        arrivalAtTransfer = Instant.parse(departure).plusSeconds(23 * 60),
-        connectingVehicleId = "IC2034",
-        connectingDeparture = Instant.parse(departure).plusSeconds(29 * 60),
-        connectingDepartureDelay = 0,
-    )
-
     @Test
     fun online_showsRiskPerDeparture_andSafestDeparture() = runTest {
         // 5 observations at 07:42 (Brussels): enough history for the 07:00 slot, none for 06:00.
         addObservations(5)
+        fun viaGent(vehicleId: String, departure: String) = TestData.journey(vehicleId, departure).copy(
+            arrivalAtTransfer = Instant.parse(departure).plusSeconds(23 * 60),
+            connectingVehicleId = "IC2034",
+            connectingDeparture = Instant.parse(departure).plusSeconds(29 * 60),
+            connectingDepartureDelay = 0,
+        )
         journeys.journeys = listOf(viaGent("IC1830", "2026-12-04T05:42:00Z"), viaGent("IC1832", "2026-12-04T06:42:00Z"))
 
         val state = viewModel().uiState.value
@@ -147,51 +147,6 @@ class RouteDetailViewModelTest {
         assertNull(early.breakdown!!.finalRisk) // too little data → "?"
         assertNotNull(inSlot.breakdown!!.finalRisk)
         assertEquals("IC1832", state.safest?.journey?.vehicleId)
-    }
-
-    @Test
-    fun departureClick_exposesItsBreakdown_untilDismissed() = runTest {
-        addObservations(5)
-        journeys.journeys = listOf(viaGent("IC1830", "2026-12-04T05:42:00Z"), viaGent("IC1832", "2026-12-04T06:42:00Z"))
-        val viewModel = viewModel()
-        val early = viewModel.uiState.value.departures!!.first()
-
-        viewModel.onDepartureClick(early)
-
-        val selected = viewModel.uiState.value.selected
-        assertEquals("IC1830", selected?.journey?.vehicleId)
-        assertNotNull(selected?.breakdown)
-        // The Safest Departure is another one, so the dialog can point to it.
-        assertEquals("IC1832", viewModel.uiState.value.safest?.journey?.vehicleId)
-
-        viewModel.onDismissDeparture()
-
-        assertNull(viewModel.uiState.value.selected)
-    }
-
-    @Test
-    fun refresh_closesTheBreakdown_andItDoesNotReopenByItself() = runTest {
-        addObservations(5)
-        journeys.journeys = listOf(viaGent("IC1830", "2026-12-04T05:42:00Z"), viaGent("IC1832", "2026-12-04T06:42:00Z"))
-        val viewModel = viewModel()
-        viewModel.onDepartureClick(viewModel.uiState.value.departures!!.first())
-
-        // The new list holds an equal Journey again; the old tap must not open its dialog.
-        viewModel.refresh()
-
-        assertNull(viewModel.uiState.value.selected)
-    }
-
-    @Test
-    fun directRoute_departureHasNoBreakdown_soClickOpensNothing() = runTest {
-        val direct = routes.add("ann", TestData.route(transfer = null))
-        val viewModel = viewModel(routeId = direct.id)
-        val departure = viewModel.uiState.value.departures!!.first()
-
-        viewModel.onDepartureClick(departure)
-
-        assertNull(departure.breakdown)
-        assertNull(viewModel.uiState.value.selected)
     }
 
     @Test

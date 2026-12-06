@@ -62,7 +62,7 @@ Unique index on `(routeId, vehicleId, scheduledDeparture)`. **On a collision the
 
 **User scoping:** every Route query has `userId = :userId`; every Trip Observation query joins `routes` and filters on `routes.userId`. An id of another user's Route or observation (e.g. left over after switching accounts) reads as "not found" and is never changed or deleted.
 
-**`missedTransfer` at save time** = `cancelled || (arrivalDelay − connectingDepartureDelay > transferTime − m)` with the fixed minimum transfer time `m` = 2 min (`MIN_TRANSFER_MINUTES` in `domain/model`; not a setting). It is shown in the Log only; the risk engine re-evaluates it from the stored delays (see 03).
+**`missedTransfer` at save time** = `cancelled || (arrivalDelay − connectingDepartureDelay > transferTime − m)` with the current setting `m`. It is shown in the Log only; the risk engine always re-evaluates against the current margin (see 03).
 
 ### DAOs
 
@@ -97,8 +97,20 @@ Plain Kotlin data classes; mappers `toDomain()` / `toEntity()` live in `data/loc
 - `Station(id, name, lat, lon)`
 - `Route(id, label, from: Station, to: Station, transfer: Station?, travelDays: Set<DayOfWeek>, windowStart: LocalTime, windowEnd: LocalTime, lastLoggedDate: LocalDate?)` with `val isDirect get() = transfer == null`. The owner is not part of the model: `toEntity(userId)` takes it as a parameter.
 - `TripObservation(...)` mirroring the entity (including `routeId`) with `Instant` / `Int` minutes
+- `Settings(minTransferMinutes, autoLoggingEnabled)`
 - `Journey` — live, not persisted: `vehicleId`, `scheduledDeparture: Instant`, `departureDelay`, `platform`, `cancelled`, and for transfer Journeys `arrivalAtTransfer: Instant`, `arrivalDelay`, `connectingVehicleId`, `connectingDeparture: Instant`, `connectingDepartureDelay`, `connectingCancelled`; derived `transferTime` (minutes between scheduled arrival and connecting departure)
 - `HourlyWeather(time: Instant, temperature, precipitation, windGusts)`; the three values are `Double?` (null when Open-Meteo has no value)
+
+## Settings (DataStore Preferences)
+
+`SettingsRepository`
+
+| Key | Type | Default |
+|---|---|---|
+| `min_transfer_minutes` (`m`) | Int | 2 (range 0–10) |
+| `auto_logging_enabled` | Boolean | true |
+
+Exposes `val settings: Flow<Settings>` and `suspend fun setMinTransfer(..)`, `setAutoLogging(..)`.
 
 ## Repositories (data layer, interface + Impl)
 
@@ -107,8 +119,9 @@ Plain Kotlin data classes; mappers `toDomain()` / `toEntity()` live in `data/loc
 | `StationRepository` | `search(query)`, `ensureStationsCached()` — fetch `/stations` once, when the table is empty (the Station list hardly ever changes) |
 | `RouteRepository` | CRUD + observe Routes; every method that lists or writes Routes takes the `userId` (ViewModels get it from `AuthRepository`, see 05) |
 | `TripObservationRepository` | CRUD + observe Trip Observations (`observeForUser(userId, routeId?)` for the Log); `getForRoute` for calculations |
-| `JourneyRepository` | live Journeys from iRail for a Route; never stored (ADR 0001), the Route Detail ViewModel keeps the current list |
+| `JourneyRepository` | live Journeys from iRail for a Route; keeps the last result per routeId in memory (`Map`) so Insights can reuse it |
 | `WeatherRepository` | hourly forecast / past weather from Open-Meteo for a coordinate |
+| `SettingsRepository` | see above |
 | `AuthRepository` | see 05 |
 
 ## Acceptance criteria

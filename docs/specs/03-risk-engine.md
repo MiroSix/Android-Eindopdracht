@@ -7,7 +7,7 @@ All classes in `domain/risk` and `domain/usecase` are pure Kotlin, take their in
 | Symbol | Meaning |
 |---|---|
 | `S` | transfer time of the **Journey being evaluated** (minutes) |
-| `m` | minimum transfer time: the fixed constant `MIN_TRANSFER_MINUTES` = 2 (`domain/model`; not a setting) |
+| `m` | minimum transfer time, setting (default 2) |
 | `margin` | `S − m` |
 | `d1` | `arrivalDelay` of an observation (first train at transfer station) |
 | `d2` | `connectingDepartureDelay` of an observation |
@@ -44,7 +44,7 @@ data class RiskBreakdown(
 data class DepartureRisk(val journey: Journey, val breakdown: RiskBreakdown?)  // breakdown null for Direct Route
 ```
 
-The extra fields of `RiskBreakdown` are the numbers the risk breakdown dialog on Route Detail explains each step with (one flat class, no per-step detail types).
+The extra fields of `RiskBreakdown` are the numbers the Insights screen explains each step with (one flat class, no per-step detail types).
 
 `StepResult.probability` is the step's **own** number: step 1 and 2 `P` of the slot (step 2 with the shift), step 3 `P_live`, step 4 `pTrain`. The combination happens only in `finalRisk`. Every live Journey has a departure delay, so step 3 has no "no live data" case.
 

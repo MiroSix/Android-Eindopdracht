@@ -9,7 +9,6 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import be.vives.optijd.OpTijdApplication
 import be.vives.optijd.R
-import be.vives.optijd.data.auth.AuthRepository
 import be.vives.optijd.data.repository.RouteRepository
 import be.vives.optijd.data.repository.StationRepository
 import be.vives.optijd.domain.model.Route
@@ -33,13 +32,12 @@ data class RoutesUiState(
 
 /**
  * My Routes: observes the signed-in user's Routes from Room, and fills the Station cache once the
- * device is online, so the Route Editor can search Stations (spec 04 screen 2). Logout is here too.
+ * device is online, so the Route Editor can search Stations (spec 04 screen 2).
  */
 class RoutesViewModel(
     userId: String,
     routeRepository: RouteRepository,
     private val stationRepository: StationRepository,
-    private val authRepository: AuthRepository,
     isOnline: Flow<Boolean>,
 ) : ViewModel() {
 
@@ -68,11 +66,6 @@ class RoutesViewModel(
         }
     }
 
-    /** Signs out; the auth gate in OpTijdApp then shows Login. */
-    fun onSignOut() {
-        authRepository.signOut()
-    }
-
     fun onMessageShown() {
         message.value = null
     }
@@ -81,9 +74,7 @@ class RoutesViewModel(
         fun factory(userId: String): ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val container = (this[APPLICATION_KEY] as OpTijdApplication).container
-                RoutesViewModel(
-                    userId, container.routeRepository, container.stationRepository, container.authRepository, container.isOnline,
-                )
+                RoutesViewModel(userId, container.routeRepository, container.stationRepository, container.isOnline)
             }
         }
     }

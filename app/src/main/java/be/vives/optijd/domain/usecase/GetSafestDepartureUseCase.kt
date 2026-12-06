@@ -32,7 +32,7 @@ class GetSafestDepartureUseCase(
     /**
      * @param observations all Trip Observations of [route]
      * @param forecast the weather at the departure Station in the hour of a Journey, or null if unknown
-     * @param m the minimum transfer time ([be.vives.optijd.domain.model.MIN_TRANSFER_MINUTES])
+     * @param m the minimum transfer time from the settings
      */
     operator fun invoke(
         route: Route,

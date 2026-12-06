@@ -21,12 +21,16 @@ class FakeJourneyRepository(var journeys: List<Journey> = emptyList()) : Journey
 
     /** Every `from` that [journeysFrom] was called with, in order. */
     val requestedFrom = mutableListOf<Instant>()
+    private val last = mutableMapOf<Long, List<Journey>>()
 
     override suspend fun refresh(route: Route): List<Journey> {
         refreshCount++
         error?.let { throw it }
+        last[route.id] = journeys
         return journeys
     }
+
+    override fun lastJourneys(routeId: Long): List<Journey>? = last[routeId]
 
     override suspend fun journeysFrom(route: Route, from: Instant): List<Journey> {
         requestedFrom += from
