@@ -1,81 +1,37 @@
 package be.vives.optijd.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.ColorScheme
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.darkColorScheme
-import androidx.compose.material3.lightColorScheme
+import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.ReadOnlyComposable
-import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.unit.dp
 
-private val LocalOpTijdColors = staticCompositionLocalOf { LightColors }
+/** Rounded corners: 12 dp for small parts such as text fields, 16 dp for cards and dialogs. */
+private val OpTijdShapes = Shapes(
+    extraSmall = RoundedCornerShape(12.dp),
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(16.dp),
+)
 
 /**
- * The app theme: light or dark following the system setting, dynamic colour off (spec 08).
- * It provides the OpTijd tokens and also fills the Material 3 theme, so stock M3 components
- * pick up the same colours and fonts.
+ * The app theme (spec 08): Material 3 with the OpTijd colours, fonts and rounded shapes, light or
+ * dark following the system setting. Dynamic colour is off, so the app always looks the same.
  */
 @Composable
 fun OpTijdTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     content: @Composable () -> Unit,
 ) {
-    val colors = if (darkTheme) DarkColors else LightColors
-    CompositionLocalProvider(LocalOpTijdColors provides colors) {
+    // M3 has no slot for the "on time" green, so it is provided next to the Material theme.
+    CompositionLocalProvider(LocalPositiveColor provides if (darkTheme) PositiveDark else PositiveLight) {
         MaterialTheme(
-            colorScheme = colors.toColorScheme(darkTheme),
-            typography = OpTijdTheme.typography.toMaterialTypography(),
+            colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme,
+            typography = OpTijdTypography,
+            shapes = OpTijdShapes,
             content = content,
         )
     }
-}
-
-/** Access to the tokens inside composables: `OpTijdTheme.colors.card`, `OpTijdTheme.typography.body` … */
-object OpTijdTheme {
-    val colors: OpTijdColors
-        @Composable
-        @ReadOnlyComposable
-        get() = LocalOpTijdColors.current
-
-    val typography = OpTijdTypography()
-
-    val dimens = OpTijdDimens
-}
-
-/** The Material 3 colour mapping from spec 08. */
-private fun OpTijdColors.toColorScheme(darkTheme: Boolean): ColorScheme {
-    val base = if (darkTheme) darkColorScheme() else lightColorScheme()
-    return base.copy(
-        primary = accentBlue,
-        onPrimary = onAccent,
-        primaryContainer = accentBlue,
-        onPrimaryContainer = onAccent,
-        secondary = accentPink,
-        onSecondary = onAccent,
-        // Used by NavigationBar as the selected-tab indicator pill.
-        secondaryContainer = accentBlue,
-        onSecondaryContainer = onAccent,
-        tertiary = accentYellow,
-        onTertiary = onAccent,
-        background = background,
-        onBackground = text,
-        surface = background,
-        onSurface = text,
-        // Tonal elevation must never tint surfaces.
-        surfaceTint = background,
-        surfaceVariant = card,
-        onSurfaceVariant = textSecondary,
-        surfaceContainerLowest = card,
-        surfaceContainerLow = card,
-        surfaceContainer = card,
-        surfaceContainerHigh = card,
-        surfaceContainerHighest = card,
-        outline = outline,
-        outlineVariant = outline,
-        error = negative,
-        onError = background,
-        scrim = overlay,
-    )
 }

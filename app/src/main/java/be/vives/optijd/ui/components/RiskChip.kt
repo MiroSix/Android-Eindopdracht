@@ -1,10 +1,11 @@
 package be.vives.optijd.ui.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -12,6 +13,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import be.vives.optijd.R
 import be.vives.optijd.domain.risk.RiskBand
 import be.vives.optijd.ui.theme.OpTijdTheme
@@ -25,7 +27,6 @@ import kotlin.math.roundToInt
  */
 @Composable
 fun RiskChip(risk: Double?, modifier: Modifier = Modifier) {
-    val dimens = OpTijdTheme.dimens
     // A non-finite value (e.g. NaN from 0/0) is shown as unknown instead of crashing in roundToInt.
     val percentage = risk?.takeIf { it.isFinite() }?.let { (it * 100).roundToInt() }
     // The band is taken from the rounded percentage, so the colour always matches the visible
@@ -50,13 +51,12 @@ fun RiskChip(risk: Double?, modifier: Modifier = Modifier) {
 
     Text(
         text = text,
-        style = OpTijdTheme.typography.label,
+        style = MaterialTheme.typography.labelMedium,
         color = chipColors.content,
         modifier = modifier
             .clearAndSetSemantics { contentDescription = description }
-            .background(chipColors.fill, dimens.pillShape)
-            .border(dimens.borderThin, OpTijdTheme.colors.outline, dimens.pillShape)
-            .padding(horizontal = dimens.spacingMd, vertical = dimens.spacingXs),
+            .background(chipColors.fill, CircleShape)
+            .padding(horizontal = 12.dp, vertical = 4.dp),
     )
 }
 
@@ -64,10 +64,7 @@ fun RiskChip(risk: Double?, modifier: Modifier = Modifier) {
 @Composable
 private fun RiskChipPreview() {
     OpTijdTheme {
-        Row(
-            modifier = Modifier.padding(OpTijdTheme.dimens.spacingLg),
-            horizontalArrangement = Arrangement.spacedBy(OpTijdTheme.dimens.spacingSm),
-        ) {
+        Row(modifier = Modifier.padding(16.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             RiskChip(risk = 0.06)
             RiskChip(risk = 0.35)
             RiskChip(risk = 0.6)

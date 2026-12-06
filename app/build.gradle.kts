@@ -38,8 +38,6 @@ android {
     }
     buildFeatures {
         compose = true
-        // BuildConfig.VERSION_NAME is shown on the Settings screen.
-        buildConfig = true
     }
     // Firebase exception constructors call android.text.TextUtils, which is only a stub in local
     // unit tests. With default values the LoginViewModel tests can create those exceptions.
@@ -71,7 +69,6 @@ dependencies {
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)
-    implementation(libs.androidx.datastore.preferences)
     // Hourly background logging of Trip Observations (spec 06).
     implementation(libs.androidx.work.runtime.ktx)
 

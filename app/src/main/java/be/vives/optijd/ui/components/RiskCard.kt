@@ -5,13 +5,17 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Card
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import be.vives.optijd.R
 import be.vives.optijd.domain.model.Journey
 import be.vives.optijd.domain.risk.RiskBand
@@ -24,43 +28,47 @@ import java.time.Instant
 import kotlin.math.roundToInt
 
 /**
- * The final Transfer Risk of one Departure (spec 04 screen 7): a stat tile with the percentage and
- * the band in words, and a [RiskChip] in the band colour. "?" with an explanation when step 1 had
- * too little data.
+ * The final Transfer Risk of one Departure: the percentage in large text with the band in words,
+ * and a [RiskChip] in the band colour. "?" with an explanation when step 1 had too little data.
  */
 @Composable
 fun RiskCard(journey: Journey, finalRisk: Double?, modifier: Modifier = Modifier) {
     val cancelled = journey.cancelled || journey.connectingCancelled
-    OpTijdCard(modifier = modifier) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(text = stringResource(R.string.risk_title), style = OpTijdTheme.typography.heading)
-                Text(
-                    text = stringResource(R.string.two_parts, formatTime(journey.scheduledDeparture), journey.vehicleId),
-                    style = OpTijdTheme.typography.caption,
-                    color = OpTijdTheme.colors.textSecondary,
-                )
+    Card(modifier = modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp).semantics(mergeDescendants = true) {},
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(text = stringResource(R.string.risk_title), style = MaterialTheme.typography.titleLarge)
+                    Text(
+                        text = stringResource(R.string.two_parts, formatTime(journey.scheduledDeparture), journey.vehicleId),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                RiskChip(finalRisk)
             }
-            RiskChip(finalRisk)
+            Text(
+                text = finalRisk?.let { percentage(it) } ?: stringResource(R.string.risk_unknown),
+                style = MaterialTheme.typography.displaySmall,
+            )
+            Text(
+                text = when {
+                    cancelled -> stringResource(R.string.cancelled)
+                    finalRisk == null -> stringResource(R.string.risk_too_little)
+                    else -> bandName(RiskBand.of(finalRisk))
+                },
+                style = MaterialTheme.typography.bodySmall,
+            )
         }
-        StatTile(
-            label = stringResource(R.string.risk_title),
-            value = finalRisk?.let { percentage(it) } ?: stringResource(R.string.risk_unknown),
-            hint = when {
-                cancelled -> stringResource(R.string.cancelled)
-                finalRisk == null -> stringResource(R.string.risk_too_little)
-                else -> bandName(RiskBand.of(finalRisk))
-            },
-            warning = finalRisk == null,
-            modifier = Modifier.fillMaxWidth(),
-        )
     }
 }
-
 /** The four steps of the risk engine, one card each: the step's number, sample size and a one-line explanation. */
 @Composable
 fun RiskSteps(journey: Journey, breakdown: RiskBreakdown, modifier: Modifier = Modifier) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(OpTijdTheme.dimens.spacingSm)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         StepCard(stringResource(R.string.risk_step_basic), breakdown.basic) {
             stringResource(R.string.risk_basic_explanation, hourSlotText(journey.scheduledDeparture), breakdown.margin)
         }
@@ -90,26 +98,26 @@ fun RiskSteps(journey: Journey, breakdown: RiskBreakdown, modifier: Modifier = M
  */
 @Composable
 private fun StepCard(title: String, step: StepResult, appliedText: @Composable (probability: Double) -> String) {
-    val typography = OpTijdTheme.typography
-    val colors = OpTijdTheme.colors
     val probability = step.probability
-    OpTijdCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(text = title, style = typography.bodyBold, modifier = Modifier.weight(1f))
-            Text(
-                text = if (probability != null) percentage(probability) else stringResource(R.string.risk_skipped_value),
-                style = typography.heading,
-            )
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(text = title, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+                Text(
+                    text = if (probability != null) percentage(probability) else stringResource(R.string.risk_skipped_value),
+                    style = MaterialTheme.typography.titleLarge,
+                )
+            }
+            if (probability != null) {
+                Text(
+                    text = pluralStringResource(R.plurals.trips_count, step.sampleSize, step.sampleSize),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            val explanation = if (probability != null) appliedText(probability) else skippedText(step)
+            Text(text = explanation, style = MaterialTheme.typography.bodyLarge)
         }
-        if (probability != null) {
-            Text(
-                text = pluralStringResource(R.plurals.trips_count, step.sampleSize, step.sampleSize),
-                style = typography.caption,
-                color = colors.textSecondary,
-            )
-        }
-        val explanation = if (probability != null) appliedText(probability) else skippedText(step)
-        Text(text = explanation, style = typography.body, color = colors.text)
     }
 }
 
@@ -178,10 +186,7 @@ internal val previewBreakdown = RiskBreakdown(
 @Composable
 private fun RiskCardPreview() {
     OpTijdTheme {
-        Column(
-            modifier = Modifier.padding(OpTijdTheme.dimens.spacingLg),
-            verticalArrangement = Arrangement.spacedBy(OpTijdTheme.dimens.spacingSm),
-        ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             RiskCard(previewJourney, previewBreakdown.finalRisk)
             RiskSteps(previewJourney, previewBreakdown)
         }

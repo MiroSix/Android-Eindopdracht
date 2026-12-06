@@ -6,14 +6,14 @@ import com.google.firebase.Firebase
 import com.google.firebase.appcheck.appCheck
 import com.google.firebase.initialize
 import kotlinx.coroutines.MainScope
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 /**
  * Application entry point. Sets up Firebase App Check, creates the single [AppContainer]
  * that the rest of the app (activities, ViewModel factories, workers) gets its dependencies from,
- * and keeps the background logging worker in step with sign-in and the auto-logging setting.
+ * and keeps the background logging worker in step with sign-in.
  */
 class OpTijdApplication : Application() {
 
@@ -34,14 +34,13 @@ class OpTijdApplication : Application() {
     }
 
     /**
-     * Spec 06: the worker runs only while a user is signed in and auto-logging is on. Watching both
-     * here covers app start, sign-in, sign-out and the Settings switch in one place.
+     * Spec 06: the worker runs only while a user is signed in. Watching the user here covers
+     * app start, sign-in and sign-out in one place.
      */
     private fun keepWorkerScheduled() {
         applicationScope.launch {
-            combine(container.authRepository.currentUserId, container.settingsRepository.settings) { userId, settings ->
-                userId != null && settings.autoLoggingEnabled
-            }
+            container.authRepository.currentUserId
+                .map { userId -> userId != null }
                 .distinctUntilChanged()
                 .collect { enabled ->
                     if (enabled) container.workScheduler.schedule() else container.workScheduler.cancel()

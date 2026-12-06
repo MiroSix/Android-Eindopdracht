@@ -51,7 +51,7 @@ The old paths (`stations/`, `connections/`, `vehicle/`) answer with a `303` redi
 
 ### Live Journeys for Route Detail
 
-`JourneyRepository.refresh(route)` calls `/connections` with date/time = now, `results = 6`, maps, stores the list in memory for that routeId and returns it. A request that throws leaves the previous in-memory list untouched.
+`JourneyRepository.refresh(route)` calls `/connections` with date/time = now, `results = 6`, maps and returns the list. Nothing is stored: the list lives only in the Route Detail ViewModel (ADR 0001), so a request that throws leaves the list on screen untouched.
 
 `JourneyRepository.journeysFrom(route, from: Instant)` does the same request and mapping for any time (also in the past), without storing the result. The background worker uses it (06).
 

@@ -9,7 +9,7 @@ Exam project *Apps for Android* — Bachelor Toegepaste Informatica, VIVES.
 Offline-first, following Google's *Modern Android App Architecture*:
 
 ```
-UI (Compose) → ViewModel (StateFlow) → use cases / calculators (domain) → repositories → Room / DataStore / Retrofit
+UI (Compose) → ViewModel (StateFlow) → use cases / calculators (domain) → repositories → Room / Retrofit
 ```
 
 - **Room is the single source of truth**; the UI observes Room via `Flow`. Network data is written to Room before it is shown — except live departures, which are kept in memory ([ADR 0001](docs/adr/0001-live-departures-not-persisted.md)).
@@ -21,7 +21,7 @@ Details: [docs/specs](docs/specs/00-overview.md) · Terminology: [GLOSSARY.md](G
 
 ## Tech stack
 
-Kotlin · Jetpack Compose · Material 3 · Navigation 3 · Room · DataStore · Retrofit + Moshi · WorkManager · Firebase Authentication · Firebase App Check · JUnit / Turbine / MockWebServer / Kover
+Kotlin · Jetpack Compose · Material 3 · Navigation 3 · Room · Retrofit + Moshi · WorkManager · Firebase Authentication · Firebase App Check · JUnit / Turbine / MockWebServer / Kover
 
 ## Data sources
 

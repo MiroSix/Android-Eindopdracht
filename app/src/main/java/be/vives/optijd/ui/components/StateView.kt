@@ -8,8 +8,10 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ErrorOutline
 import androidx.compose.material.icons.rounded.Train
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -20,6 +22,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import be.vives.optijd.R
 import be.vives.optijd.ui.theme.OpTijdTheme
 
@@ -34,30 +37,26 @@ fun StateView(
     modifier: Modifier = Modifier,
     actionText: String? = null,
     onAction: (() -> Unit)? = null,
-    actionVariant: ButtonVariant = ButtonVariant.SECONDARY,
 ) {
-    val dimens = OpTijdTheme.dimens
     Column(
-        modifier = modifier
-            .fillMaxSize()
-            .padding(dimens.spacingXl),
-        verticalArrangement = Arrangement.spacedBy(dimens.spacingLg, Alignment.CenterVertically),
+        modifier = modifier.fillMaxSize().padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(
             imageVector = icon,
             contentDescription = null,
-            tint = OpTijdTheme.colors.textSecondary,
-            modifier = Modifier.size(dimens.stateIconSize),
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(48.dp),
         )
-        Text(text = message, style = OpTijdTheme.typography.body, textAlign = TextAlign.Center)
+        Text(text = message, style = MaterialTheme.typography.bodyLarge, textAlign = TextAlign.Center)
         if (actionText != null && onAction != null) {
-            OpTijdButton(text = actionText, onClick = onAction, variant = actionVariant)
+            FilledTonalButton(onClick = onAction) { Text(actionText) }
         }
     }
 }
 
-/** Error state with an "Opnieuw proberen" button. Pass the cloud-off icon for network errors. */
+/** Error state with an "Opnieuw proberen" button. */
 @Composable
 fun ErrorView(
     message: String,
@@ -71,7 +70,6 @@ fun ErrorView(
         modifier = modifier,
         actionText = stringResource(R.string.action_retry),
         onAction = onRetry,
-        actionVariant = ButtonVariant.PRIMARY,
     )
 }
 
@@ -85,7 +83,6 @@ fun LoadingView(modifier: Modifier = Modifier) {
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         CircularProgressIndicator(
-            color = OpTijdTheme.colors.text,
             modifier = Modifier.semantics { contentDescription = description },
         )
     }
@@ -95,12 +92,7 @@ fun LoadingView(modifier: Modifier = Modifier) {
 @Composable
 private fun StateViewPreview() {
     OpTijdTheme {
-        StateView(
-            icon = Icons.Rounded.Train,
-            message = "Nog geen trajecten. Voeg je eerste traject toe.",
-            actionText = "Traject toevoegen",
-            onAction = {},
-        )
+        StateView(icon = Icons.Rounded.Train, message = "Nog geen trajecten. Voeg je eerste traject toe.")
     }
 }
 

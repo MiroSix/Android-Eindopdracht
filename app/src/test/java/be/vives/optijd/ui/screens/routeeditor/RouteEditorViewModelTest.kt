@@ -22,7 +22,6 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import java.time.DayOfWeek
 import java.time.LocalTime
 
 class RouteEditorViewModelTest {
@@ -40,9 +39,12 @@ class RouteEditorViewModelTest {
         return viewModel
     }
 
+    /** Changes the form the way the screen does. */
+    private fun RouteEditorViewModel.edit(change: RouteForm.() -> RouteForm) = onFormChange { it.change() }
+
     /** Fills a valid Direct Route Brugge → Antwerpen-Centraal on Monday, 07:00–09:00. */
     private fun RouteEditorViewModel.fillValidRoute() {
-        onLabelChange("Naar het werk")
+        edit { copy(label = "Naar het werk") }
         onStationSelected(StationField.FROM, brugge)
         onStationSelected(StationField.TO, antwerpen)
     }
@@ -55,6 +57,17 @@ class RouteEditorViewModelTest {
 
         assertEquals(listOf(gent), viewModel.uiState.value.suggestions)
         assertEquals(StationField.FROM, viewModel.uiState.value.activeField)
+    }
+
+    @Test
+    fun formChange_isAppliedToTheCurrentForm_soAPickedStationIsKept() = runTest {
+        val viewModel = viewModel()
+        viewModel.onStationSelected(StationField.FROM, brugge)
+
+        viewModel.onFormChange { it.copy(label = "Naar het werk") }
+
+        assertEquals(brugge, viewModel.uiState.value.form.from)
+        assertEquals("Naar het werk", viewModel.uiState.value.form.label)
     }
 
     @Test
@@ -74,11 +87,7 @@ class RouteEditorViewModelTest {
     @Test
     fun emptyForm_showsAllRequiredErrors_andDoesNotSave() = runTest {
         val viewModel = viewModel()
-        viewModel.onDayToggle(DayOfWeek.MONDAY)
-        viewModel.onDayToggle(DayOfWeek.TUESDAY)
-        viewModel.onDayToggle(DayOfWeek.WEDNESDAY)
-        viewModel.onDayToggle(DayOfWeek.THURSDAY)
-        viewModel.onDayToggle(DayOfWeek.FRIDAY)
+        viewModel.edit { copy(days = emptySet()) }
 
         viewModel.onSave()
 
@@ -105,7 +114,7 @@ class RouteEditorViewModelTest {
     fun transferEqualToFromOrTo_isAnError() = runTest {
         val viewModel = viewModel()
         viewModel.fillValidRoute()
-        viewModel.onTransferToggle(true)
+        viewModel.edit { copy(hasTransfer = true) }
 
         viewModel.onSave()
         assertEquals(R.string.error_station_missing, viewModel.uiState.value.errors.transfer)
@@ -119,7 +128,7 @@ class RouteEditorViewModelTest {
     fun windowStartNotBeforeEnd_isAnError() = runTest {
         val viewModel = viewModel()
         viewModel.fillValidRoute()
-        viewModel.onWindowStartChange(LocalTime.of(9, 0))
+        viewModel.edit { copy(windowStart = LocalTime.of(9, 0)) }
 
         viewModel.onSave()
 
@@ -130,8 +139,8 @@ class RouteEditorViewModelTest {
     fun windowLongerThanThreeHours_isAnError() = runTest {
         val viewModel = viewModel()
         viewModel.fillValidRoute()
-        viewModel.onWindowStartChange(LocalTime.of(6, 0))
-        viewModel.onWindowEndChange(LocalTime.of(9, 1))
+        viewModel.edit { copy(windowStart = LocalTime.of(6, 0)) }
+        viewModel.edit { copy(windowEnd = LocalTime.of(9, 1)) }
 
         viewModel.onSave()
 
@@ -142,10 +151,10 @@ class RouteEditorViewModelTest {
     fun validNewRoute_isCreated_andScreenCloses() = runTest {
         val viewModel = viewModel()
         viewModel.fillValidRoute()
-        viewModel.onTransferToggle(true)
+        viewModel.edit { copy(hasTransfer = true) }
         viewModel.onStationSelected(StationField.TRANSFER, gent)
-        viewModel.onWindowStartChange(LocalTime.of(6, 30))
-        viewModel.onWindowEndChange(LocalTime.of(9, 30))
+        viewModel.edit { copy(windowStart = LocalTime.of(6, 30)) }
+        viewModel.edit { copy(windowEnd = LocalTime.of(9, 30)) }
 
         viewModel.onSave()
 
@@ -163,9 +172,9 @@ class RouteEditorViewModelTest {
     fun transferSwitchedOff_savesDirectRoute() = runTest {
         val viewModel = viewModel()
         viewModel.fillValidRoute()
-        viewModel.onTransferToggle(true)
+        viewModel.edit { copy(hasTransfer = true) }
         viewModel.onStationSelected(StationField.TRANSFER, gent)
-        viewModel.onTransferToggle(false)
+        viewModel.edit { copy(hasTransfer = false) }
 
         viewModel.onSave()
 
@@ -182,7 +191,7 @@ class RouteEditorViewModelTest {
         assertTrue(form.hasTransfer)
         assertEquals("Gent-Sint-Pieters", form.transferQuery)
 
-        viewModel.onLabelChange("Nieuw")
+        viewModel.edit { copy(label = "Nieuw") }
         viewModel.onSave()
 
         val saved = routes.getRoutes("ann").single()

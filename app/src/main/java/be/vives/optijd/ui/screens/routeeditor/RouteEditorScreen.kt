@@ -4,20 +4,38 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -27,38 +45,32 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import be.vives.optijd.R
 import be.vives.optijd.domain.model.Station
-import be.vives.optijd.ui.components.ButtonVariant
-import be.vives.optijd.ui.components.DayChips
-import be.vives.optijd.ui.components.ErrorText
 import be.vives.optijd.ui.components.LoadingView
 import be.vives.optijd.ui.components.MessageEffect
 import be.vives.optijd.ui.components.OfflineBanner
-import be.vives.optijd.ui.components.OpTijdButton
-import be.vives.optijd.ui.components.OpTijdConfirmDialog
-import be.vives.optijd.ui.components.OpTijdIconButton
-import be.vives.optijd.ui.components.OpTijdTextField
 import be.vives.optijd.ui.components.OpTijdTimePickerDialog
-import be.vives.optijd.ui.components.OpTijdTopBar
 import be.vives.optijd.ui.components.StateView
 import be.vives.optijd.ui.components.StationPicker
-import be.vives.optijd.ui.components.SwitchRow
+import be.vives.optijd.ui.components.dayName
 import be.vives.optijd.ui.components.formatTime
 import be.vives.optijd.ui.screens.CloseEvent
 import be.vives.optijd.ui.theme.OpTijdTheme
 import java.time.DayOfWeek
-import java.time.LocalTime
 
 /**
  * Stateful Route Editor (spec 04 screen 3). Closes itself after a save ([onSaved], pops one
  * screen) or a delete ([onDeleted], back to My Routes).
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun RouteEditorScreen(
     viewModel: RouteEditorViewModel,
@@ -81,22 +93,23 @@ fun RouteEditorScreen(
 
     Scaffold(
         topBar = {
-            OpTijdTopBar(
-                title = stringResource(if (state.isEditMode) R.string.route_editor_title_edit else R.string.route_editor_title_new),
-                onBack = onBack,
+            TopAppBar(
+                title = { Text(stringResource(if (state.isEditMode) R.string.route_editor_title_edit else R.string.route_editor_title_new)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.action_back))
+                    }
+                },
                 actions = {
                     if (state.isEditMode && !state.notFound) {
-                        OpTijdIconButton(
-                            icon = Icons.Rounded.Delete,
-                            contentDescription = stringResource(R.string.action_delete),
-                            onClick = { showDeleteDialog = true },
-                        )
+                        IconButton(onClick = { showDeleteDialog = true }) {
+                            Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.action_delete))
+                        }
                     }
                 },
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) },
-        containerColor = OpTijdTheme.colors.background,
     ) { innerPadding ->
         if (state.isLoading) {
             LoadingView(Modifier.padding(innerPadding))
@@ -109,13 +122,9 @@ fun RouteEditorScreen(
         } else {
             RouteEditorContent(
                 state = state,
-                onLabelChange = viewModel::onLabelChange,
+                onFormChange = viewModel::onFormChange,
                 onStationQueryChange = viewModel::onStationQueryChange,
                 onStationSelected = viewModel::onStationSelected,
-                onTransferToggle = viewModel::onTransferToggle,
-                onDayToggle = viewModel::onDayToggle,
-                onWindowStartChange = viewModel::onWindowStartChange,
-                onWindowEndChange = viewModel::onWindowEndChange,
                 onSave = viewModel::onSave,
                 modifier = Modifier.padding(innerPadding),
             )
@@ -123,15 +132,23 @@ fun RouteEditorScreen(
     }
 
     if (showDeleteDialog) {
-        OpTijdConfirmDialog(
-            title = stringResource(R.string.route_delete_title),
-            message = stringResource(R.string.route_delete_message),
-            confirmText = stringResource(R.string.action_delete),
-            onConfirm = {
-                showDeleteDialog = false
-                viewModel.onDelete()
+        AlertDialog(
+            onDismissRequest = { showDeleteDialog = false },
+            title = { Text(stringResource(R.string.route_delete_title)) },
+            text = { Text(stringResource(R.string.route_delete_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDeleteDialog = false
+                        viewModel.onDelete()
+                    },
+                ) {
+                    Text(stringResource(R.string.action_delete))
+                }
             },
-            onDismiss = { showDeleteDialog = false },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDialog = false }) { Text(stringResource(R.string.action_cancel)) }
+            },
         )
     }
 }
@@ -139,26 +156,22 @@ fun RouteEditorScreen(
 /** Which end of the Departure Window the time picker is changing. */
 private enum class WindowEnd { START, END }
 
-/** Stateless Route form: label, Stations, transfer, travel days, Departure Window and Save. */
+/**
+ * Stateless Route form: label, Stations, transfer, travel days, Departure Window and Save.
+ * Plain fields call [onFormChange] with how to change the form (applied to the ViewModel's current
+ * form, so quick successive events never overwrite each other); the Station fields have their
+ * own events because they also drive the search.
+ */
 @Composable
 fun RouteEditorContent(
     state: RouteEditorUiState,
-    onLabelChange: (String) -> Unit,
+    onFormChange: (change: (RouteForm) -> RouteForm) -> Unit,
     onStationQueryChange: (StationField, String) -> Unit,
     onStationSelected: (StationField, Station) -> Unit,
-    onTransferToggle: (Boolean) -> Unit,
-    onDayToggle: (DayOfWeek) -> Unit,
-    onWindowStartChange: (LocalTime) -> Unit,
-    onWindowEndChange: (LocalTime) -> Unit,
     onSave: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val dimens = OpTijdTheme.dimens
-    val colors = OpTijdTheme.colors
-    val typography = OpTijdTheme.typography
     val form = state.form
-    val start = form.windowStart
-    val end = form.windowEnd
     // Which time picker is open; saveable, so an open picker survives rotation.
     var picking by rememberSaveable { mutableStateOf<WindowEnd?>(null) }
 
@@ -182,64 +195,90 @@ fun RouteEditorContent(
             contentAlignment = Alignment.TopCenter,
         ) {
             Column(
-                modifier = Modifier.widthIn(max = dimens.contentMaxWidth).fillMaxWidth().padding(dimens.spacingLg),
-                verticalArrangement = Arrangement.spacedBy(dimens.spacingLg),
+                modifier = Modifier.widthIn(max = 600.dp).fillMaxWidth().padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 if (state.stationsUnavailable) {
-                    Text(text = stringResource(R.string.route_stations_unavailable), style = typography.body, color = colors.text)
+                    Text(stringResource(R.string.route_stations_unavailable))
                 }
-                OpTijdTextField(
+                OutlinedTextField(
                     value = form.label,
-                    onValueChange = onLabelChange,
-                    label = stringResource(R.string.route_label),
-                    placeholder = stringResource(R.string.route_label_placeholder),
-                    errorText = state.errors.label?.let { stringResource(it) },
+                    onValueChange = { onFormChange { f -> f.copy(label = it) } },
+                    label = { Text(stringResource(R.string.route_label)) },
+                    placeholder = { Text(stringResource(R.string.route_label_placeholder)) },
+                    isError = state.errors.label != null,
+                    supportingText = state.errors.label?.let { { Text(stringResource(it)) } },
+                    singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
                 stationPicker(StationField.FROM, R.string.route_from, form.fromQuery, state.errors.from)
                 stationPicker(StationField.TO, R.string.route_to, form.toQuery, state.errors.to)
-                SwitchRow(text = stringResource(R.string.route_has_transfer), checked = form.hasTransfer, onCheckedChange = onTransferToggle)
+                // The whole row is one switch for TalkBack and for tapping.
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 48.dp)
+                        .toggleable(
+                            value = form.hasTransfer,
+                            role = Role.Switch,
+                            onValueChange = { onFormChange { f -> f.copy(hasTransfer = it) } },
+                        ),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(R.string.route_has_transfer), modifier = Modifier.weight(1f))
+                    Switch(checked = form.hasTransfer, onCheckedChange = null)
+                }
                 if (form.hasTransfer) {
                     stationPicker(StationField.TRANSFER, R.string.route_transfer, form.transferQuery, state.errors.transfer)
                 }
 
-                Column(verticalArrangement = Arrangement.spacedBy(dimens.spacingSm)) {
-                    Text(text = stringResource(R.string.route_days), style = typography.label, color = colors.text)
-                    DayChips(selected = form.days, onToggle = onDayToggle)
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.route_days), style = MaterialTheme.typography.labelMedium)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DayOfWeek.entries.forEach { day ->
+                            val selected = day in form.days
+                            FilterChip(
+                                selected = selected,
+                                onClick = { onFormChange { f -> f.copy(days = if (day in f.days) f.days - day else f.days + day) } },
+                                label = { Text(dayName(day)) },
+                            )
+                        }
+                    }
                     state.errors.days?.let { ErrorText(stringResource(it)) }
                 }
 
-                Column(verticalArrangement = Arrangement.spacedBy(dimens.spacingSm)) {
-                    Text(text = stringResource(R.string.route_window), style = typography.label, color = colors.text)
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(dimens.spacingSm),
-                        verticalArrangement = Arrangement.spacedBy(dimens.spacingSm),
-                    ) {
-                        val startDescription = stringResource(R.string.route_window_start_description, formatTime(start))
-                        val endDescription = stringResource(R.string.route_window_end_description, formatTime(end))
-                        OpTijdButton(
-                            text = stringResource(R.string.route_window_start, formatTime(start)),
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(stringResource(R.string.route_window), style = MaterialTheme.typography.labelMedium)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        val startDescription = stringResource(R.string.route_window_start_description, formatTime(form.windowStart))
+                        val endDescription = stringResource(R.string.route_window_end_description, formatTime(form.windowEnd))
+                        OutlinedButton(
                             onClick = { picking = WindowEnd.START },
-                            variant = ButtonVariant.SECONDARY,
                             modifier = Modifier.semantics { contentDescription = startDescription },
-                        )
-                        OpTijdButton(
-                            text = stringResource(R.string.route_window_end, formatTime(end)),
+                        ) {
+                            Text(stringResource(R.string.route_window_start, formatTime(form.windowStart)))
+                        }
+                        OutlinedButton(
                             onClick = { picking = WindowEnd.END },
-                            variant = ButtonVariant.SECONDARY,
                             modifier = Modifier.semantics { contentDescription = endDescription },
-                        )
+                        ) {
+                            Text(stringResource(R.string.route_window_end, formatTime(form.windowEnd)))
+                        }
                     }
                     state.errors.window?.let { ErrorText(stringResource(it)) }
                 }
 
-                OpTijdButton(
-                    text = stringResource(R.string.action_save),
+                FilledTonalButton(
                     onClick = onSave,
-                    enabled = !state.stationsUnavailable,
-                    loading = state.isSaving,
+                    enabled = !state.stationsUnavailable && !state.isSaving,
                     modifier = Modifier.fillMaxWidth(),
-                )
+                ) {
+                    if (state.isSaving) {
+                        CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                    } else {
+                        Text(stringResource(R.string.action_save))
+                    }
+                }
             }
         }
     }
@@ -247,14 +286,20 @@ fun RouteEditorContent(
     picking?.let { which ->
         OpTijdTimePickerDialog(
             title = stringResource(R.string.route_window),
-            initial = if (which == WindowEnd.START) start else end,
+            initial = if (which == WindowEnd.START) form.windowStart else form.windowEnd,
             onConfirm = { time ->
-                if (which == WindowEnd.START) onWindowStartChange(time) else onWindowEndChange(time)
+                onFormChange { f -> if (which == WindowEnd.START) f.copy(windowStart = time) else f.copy(windowEnd = time) }
                 picking = null
             },
             onDismiss = { picking = null },
         )
     }
+}
+
+/** A validation message under a group of fields that has no text field to show it in. */
+@Composable
+private fun ErrorText(text: String) {
+    Text(text = text, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
 }
 
 @Preview(showBackground = true)
@@ -277,13 +322,9 @@ private fun RouteEditorContentPreview() {
                 suggestions = listOf(Station("3", "Antwerpen-Centraal", 0.0, 0.0)),
                 errors = RouteFormErrors(window = R.string.error_window_too_long),
             ),
-            onLabelChange = {},
+            onFormChange = {},
             onStationQueryChange = { _, _ -> },
             onStationSelected = { _, _ -> },
-            onTransferToggle = {},
-            onDayToggle = {},
-            onWindowStartChange = {},
-            onWindowEndChange = {},
             onSave = {},
         )
     }

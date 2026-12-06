@@ -52,7 +52,7 @@ _Avoid_: Ride, rit, trip, log entry
 The user's collection of Trip Observations.
 _Avoid_: Logbook, history (as a noun for the screen)
 
-### Insights
+### Risk and reliability
 
 **Transfer Risk**:
 The predicted probability that a given Departure on a Route leads to a Missed Transfer.

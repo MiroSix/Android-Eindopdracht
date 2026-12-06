@@ -12,8 +12,8 @@ import be.vives.optijd.R
 import be.vives.optijd.data.repository.RouteRepository
 import be.vives.optijd.data.repository.TripObservationRepository
 import be.vives.optijd.data.repository.WeatherRepository
-import be.vives.optijd.data.settings.SettingsRepository
 import be.vives.optijd.domain.model.HourlyWeather
+import be.vives.optijd.domain.model.MIN_TRANSFER_MINUTES
 import be.vives.optijd.domain.model.Route
 import be.vives.optijd.domain.model.TripObservation
 import be.vives.optijd.ui.screens.CloseEvent
@@ -92,7 +92,6 @@ class TripObservationEditorViewModel(
     private val routeRepository: RouteRepository,
     private val tripObservationRepository: TripObservationRepository,
     private val weatherRepository: WeatherRepository,
-    private val settingsRepository: SettingsRepository,
     private val isOnline: Flow<Boolean>,
     private val clock: Clock,
 ) : ViewModel() {
@@ -107,14 +106,13 @@ class TripObservationEditorViewModel(
     val uiState: StateFlow<TripObservationEditorUiState> = combine(
         state,
         routeRepository.observeRoutes(userId),
-        settingsRepository.settings,
-    ) { state, routes, settings ->
+    ) { state, routes ->
         val route = routes.find { it.id == state.form.routeId }
         val showTransferFields = route != null && !route.isDirect
         state.copy(
             routes = routes,
             showTransferFields = showTransferFields,
-            missedTransfer = if (showTransferFields) state.form.missedTransfer(settings.minTransferMinutes) else null,
+            missedTransfer = if (showTransferFields) state.form.missedTransfer(MIN_TRANSFER_MINUTES) else null,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), state.value)
 
@@ -135,25 +133,13 @@ class TripObservationEditorViewModel(
 
     // Validation errors are only (re)computed on Save, so the change handlers just update the form.
 
-    fun onRouteChange(routeId: Long) = updateForm { copy(routeId = routeId) }
-
-    fun onVehicleIdChange(value: String) = updateForm { copy(vehicleId = value) }
-
-    fun onDateChange(date: LocalDate) = updateForm { copy(date = date) }
-
-    fun onTimeChange(time: LocalTime) = updateForm { copy(time = time) }
-
-    fun onDepartureDelayChange(value: String) = updateForm { copy(departureDelay = value) }
-
-    fun onArrivalDelayChange(value: String) = updateForm { copy(arrivalDelay = value) }
-
-    fun onConnectingDelayChange(value: String) = updateForm { copy(connectingDelay = value) }
-
-    fun onTransferTimeChange(value: String) = updateForm { copy(transferTime = value) }
-
-    fun onPlatformChange(value: String) = updateForm { copy(platform = value) }
-
-    fun onCancelledChange(cancelled: Boolean) = updateForm { copy(cancelled = cancelled) }
+    /**
+     * Every field of the form: the screen passes how to change the form. It is applied to the
+     * current form, so two quick events never overwrite each other.
+     */
+    fun onFormChange(change: (ObservationForm) -> ObservationForm) {
+        state.update { it.copy(form = change(it.form)) }
+    }
 
     fun onSave() {
         if (state.value.isSaving) return
@@ -167,7 +153,7 @@ class TripObservationEditorViewModel(
                 return@launch
             }
             try {
-                val observation = form.toObservation(route, settingsRepository.settings.first().minTransferMinutes)
+                val observation = form.toObservation(route, MIN_TRANSFER_MINUTES)
                 if (tripObservationRepository.save(observation)) {
                     state.update { it.copy(isSaving = false, closeEvent = CloseEvent.SAVED) }
                 } else {
@@ -290,7 +276,6 @@ class TripObservationEditorViewModel(
                         routeRepository = container.routeRepository,
                         tripObservationRepository = container.tripObservationRepository,
                         weatherRepository = container.weatherRepository,
-                        settingsRepository = container.settingsRepository,
                         isOnline = container.isOnline,
                         clock = container.clock,
                     )

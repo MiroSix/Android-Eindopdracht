@@ -6,7 +6,6 @@ import be.vives.optijd.domain.model.Route
 import be.vives.optijd.fake.FakeAuthRepository
 import be.vives.optijd.fake.FakeJourneyRepository
 import be.vives.optijd.fake.FakeRouteRepository
-import be.vives.optijd.fake.FakeSettingsRepository
 import be.vives.optijd.fake.FakeTripObservationRepository
 import be.vives.optijd.fake.FakeWeatherRepository
 import be.vives.optijd.fake.TestData
@@ -35,10 +34,9 @@ class RecordTripObservationsUseCaseTest {
     private val observations = FakeTripObservationRepository(routes)
     private val journeys = FakeJourneyRepository()
     private val weather = FakeWeatherRepository()
-    private val settings = FakeSettingsRepository()
 
     private fun useCase() =
-        RecordTripObservationsUseCase(auth, routes, observations, journeys, weather, settings, clock)
+        RecordTripObservationsUseCase(auth, routes, observations, journeys, weather, clock)
 
     /** A Direct Route 07:00–09:00 on Fridays, owned by [user]. */
     private fun addRoute(travelDays: Set<DayOfWeek> = setOf(DayOfWeek.FRIDAY), lastLoggedDate: LocalDate? = null): Route =
@@ -63,10 +61,9 @@ class RecordTripObservationsUseCaseTest {
     }
 
     @Test
-    fun run_transferRoute_computesMissedTransferWithCurrentMargin_andCancelledForEitherTrain() = runTest {
+    fun run_transferRoute_computesMissedTransferWithFixedMargin_andCancelledForEitherTrain() = runTest {
         routes.add(user, TestData.route(transfer = TestData.gent).copy(travelDays = setOf(DayOfWeek.FRIDAY)))
-        settings.setMinTransfer(3)
-        // S = 6 min: with m = 3 a Transfer is missed when d1 - d2 > 3.
+        // S = 6 min: with m = 2 a Transfer is missed when d1 - d2 > 4.
         fun transferJourney(time: String, d1: Int, d2: Int, connectingCancelled: Boolean = false) =
             journeyAt(time).copy(
                 arrivalDelay = d1,
@@ -77,8 +74,8 @@ class RecordTripObservationsUseCaseTest {
                 connectingCancelled = connectingCancelled,
             )
         journeys.journeys = listOf(
-            transferJourney("07:10", d1 = 3, d2 = 0),
-            transferJourney("07:40", d1 = 4, d2 = 0),
+            transferJourney("07:10", d1 = 4, d2 = 0),
+            transferJourney("07:40", d1 = 5, d2 = 0),
             transferJourney("08:10", d1 = 0, d2 = 0, connectingCancelled = true),
             journeyAt("09:30"),
         )

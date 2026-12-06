@@ -5,9 +5,9 @@ import be.vives.optijd.data.repository.JourneyRepository
 import be.vives.optijd.data.repository.RouteRepository
 import be.vives.optijd.data.repository.TripObservationRepository
 import be.vives.optijd.data.repository.WeatherRepository
-import be.vives.optijd.data.settings.SettingsRepository
 import be.vives.optijd.domain.model.HourlyWeather
 import be.vives.optijd.domain.model.Journey
+import be.vives.optijd.domain.model.MIN_TRANSFER_MINUTES
 import be.vives.optijd.domain.model.Route
 import be.vives.optijd.domain.model.TripObservation
 import kotlinx.coroutines.CancellationException
@@ -33,12 +33,10 @@ class RecordTripObservationsUseCase(
     private val tripObservationRepository: TripObservationRepository,
     private val journeyRepository: JourneyRepository,
     private val weatherRepository: WeatherRepository,
-    private val settingsRepository: SettingsRepository,
     private val clock: Clock,
 ) {
     suspend operator fun invoke(): List<Exception> {
         val userId = authRepository.currentUserId.first() ?: return emptyList()
-        val minTransfer = settingsRepository.settings.first().minTransferMinutes
         val now = clock.instant()
         val today = now.atZone(BRUSSELS).toLocalDate()
 
@@ -53,7 +51,7 @@ class RecordTripObservationsUseCase(
                     val journeys = journeysInWindow(route, date)
                     val weather = weatherFor(route, journeys)
                     tripObservationRepository.insertAll(journeys.mapIndexed { i, journey ->
-                        journey.toObservation(route.id, minTransfer, weather[i], now)
+                        journey.toObservation(route.id, weather[i], now)
                     })
                     routeRepository.setLastLoggedDate(route.id, date)
                 }
@@ -117,7 +115,7 @@ class RecordTripObservationsUseCase(
         }
     }
 
-    private fun Journey.toObservation(routeId: Long, minTransfer: Int, weather: HourlyWeather?, now: Instant): TripObservation {
+    private fun Journey.toObservation(routeId: Long, weather: HourlyWeather?, now: Instant): TripObservation {
         val cancelledEither = cancelled || connectingCancelled
         val s = transferTime
         val d2 = connectingDepartureDelay
@@ -130,7 +128,7 @@ class RecordTripObservationsUseCase(
             connectingDepartureDelay = d2,
             transferTime = s,
             // Missed Transfer (spec 01): cancelled, or d1 − d2 > S − m. Always false for a Direct Route.
-            missedTransfer = s != null && d2 != null && (cancelledEither || arrivalDelay - d2 > s - minTransfer),
+            missedTransfer = s != null && d2 != null && (cancelledEither || arrivalDelay - d2 > s - MIN_TRANSFER_MINUTES),
             cancelled = cancelledEither,
             platform = platform,
             temperature = weather?.temperature,

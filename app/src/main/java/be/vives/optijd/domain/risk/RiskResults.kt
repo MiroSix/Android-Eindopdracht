@@ -21,7 +21,7 @@ data class StepResult(
 enum class SkipReason { TOO_LITTLE_DATA, NO_BAD_WEATHER_FORECAST, NO_WEATHER_DATA }
 
 /**
- * All four steps for one Journey, the numbers the Insights screen explains them with, and the
+ * All four steps for one Journey, the numbers the risk breakdown dialog on Route Detail explains them with, and the
  * combined Transfer Risk ([finalRisk] null when step 1 was skipped).
  */
 data class RiskBreakdown(

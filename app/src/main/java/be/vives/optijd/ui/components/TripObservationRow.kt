@@ -2,19 +2,25 @@ package be.vives.optijd.ui.components
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.EditNote
+import androidx.compose.material3.Card
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 import be.vives.optijd.R
 import be.vives.optijd.domain.model.TripObservation
 import be.vives.optijd.ui.theme.OpTijdTheme
+import be.vives.optijd.ui.theme.positiveColor
 import java.time.Instant
 
 /**
@@ -36,40 +42,45 @@ fun TripObservationRow(
         observation.missedTransfer -> stringResource(R.string.log_transfer_missed)
         else -> stringResource(R.string.log_transfer_made)
     }
-    ListRow(
-        title = stringResource(
-            R.string.two_parts,
-            formatDate(observation.scheduledDeparture),
-            formatTime(observation.scheduledDeparture),
-        ),
-        subtitle = if (transfer == null) routeAndTrain else routeAndTrain + "\n" + transfer,
-        onClick = onClick,
-        trailing = { ObservationStatus(observation) },
-        modifier = modifier,
-    )
-}
-
-@Composable
-private fun ObservationStatus(observation: TripObservation) {
-    val colors = OpTijdTheme.colors
-    val typography = OpTijdTheme.typography
-    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(OpTijdTheme.dimens.spacingXs)) {
-        if (observation.cancelled) {
-            Text(text = stringResource(R.string.cancelled), style = typography.label, color = colors.negative)
-        } else {
-            Text(
-                text = delayText(observation.arrivalDelay),
-                style = typography.bodyBold,
-                color = if (observation.arrivalDelay > 0) colors.negative else colors.positive,
-            )
-        }
-        if (observation.isManual) {
-            Icon(
-                imageVector = Icons.Rounded.EditNote,
-                contentDescription = stringResource(R.string.log_manual),
-                tint = colors.textSecondary,
-                modifier = Modifier.size(OpTijdTheme.dimens.iconSize),
-            )
+    Card(onClick = onClick, modifier = modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.padding(12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = stringResource(
+                        R.string.two_parts,
+                        formatDate(observation.scheduledDeparture),
+                        formatTime(observation.scheduledDeparture),
+                    ),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    text = listOfNotNull(routeAndTrain, transfer).joinToString("\n"),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    text = if (observation.cancelled) stringResource(R.string.cancelled) else delayText(observation.arrivalDelay),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (observation.cancelled || observation.arrivalDelay > 0) {
+                        MaterialTheme.colorScheme.error
+                    } else {
+                        positiveColor
+                    },
+                )
+                if (observation.isManual) {
+                    Icon(
+                        imageVector = Icons.Rounded.EditNote,
+                        contentDescription = stringResource(R.string.log_manual),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
         }
     }
 }

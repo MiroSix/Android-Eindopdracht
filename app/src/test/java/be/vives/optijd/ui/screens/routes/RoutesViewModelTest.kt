@@ -2,6 +2,7 @@ package be.vives.optijd.ui.screens.routes
 
 import be.vives.optijd.MainDispatcherRule
 import be.vives.optijd.R
+import be.vives.optijd.fake.FakeAuthRepository
 import be.vives.optijd.fake.FakeRouteRepository
 import be.vives.optijd.fake.FakeStationRepository
 import be.vives.optijd.fake.TestData
@@ -25,8 +26,9 @@ class RoutesViewModelTest {
     private val routes = FakeRouteRepository()
     private val stations = FakeStationRepository()
     private val isOnline = MutableStateFlow(true)
+    private val auth = FakeAuthRepository("ann")
 
-    private fun viewModel() = RoutesViewModel("ann", routes, stations, isOnline)
+    private fun viewModel() = RoutesViewModel("ann", routes, stations, auth, isOnline)
 
     @Test
     fun listsOnlyTheCurrentUsersRoutes() = runTest {
@@ -38,6 +40,13 @@ class RoutesViewModelTest {
         val state = viewModel.uiState.value
         assertEquals(listOf("Naar het werk"), state.routes.map { it.label })
         assertFalse(state.isLoading)
+    }
+
+    @Test
+    fun signOut_signsTheUserOut() = runTest {
+        viewModel().onSignOut()
+
+        assertEquals(null, auth.currentUserId.value)
     }
 
     @Test
