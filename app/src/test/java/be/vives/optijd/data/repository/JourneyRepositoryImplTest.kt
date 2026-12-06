@@ -171,4 +171,18 @@ class JourneyRepositoryImplTest {
 
         assertEquals(listOf("IC3"), journeys.map { it.vehicleId })
     }
+
+    @Test
+    fun journeysFrom_requestsTheGivenTimeInBelgianTime_andDoesNotChangeLastJourneys() = runTest {
+        server.enqueueFixture("irail/connections.json")
+
+        // 06:30 UTC = 07:30 in Brussels, the day before the clock's date.
+        val journeys = repository.journeysFrom(route(transfer = null), Instant.parse("2026-12-03T06:30:00Z"))
+
+        val url = server.takeRequest().url
+        assertEquals("031226", url.queryParameter("date"))
+        assertEquals("0730", url.queryParameter("time"))
+        assertEquals(listOf("IC1811", "IC1812"), journeys.map { it.vehicleId })
+        assertNull(repository.lastJourneys(7))
+    }
 }

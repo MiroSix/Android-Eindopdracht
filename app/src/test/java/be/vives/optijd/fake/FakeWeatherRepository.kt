@@ -10,7 +10,11 @@ import java.time.Instant
 class FakeWeatherRepository(var weather: HourlyWeather? = null) : WeatherRepository {
     var error: IOException? = null
 
+    /** Every (Station, instant) that was asked for, in order. */
+    val requests = mutableListOf<Pair<Station, Instant>>()
+
     override suspend fun weatherAt(station: Station, instant: Instant): HourlyWeather? {
+        requests += station to instant
         error?.let { throw it }
         return weather
     }

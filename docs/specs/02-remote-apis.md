@@ -24,7 +24,7 @@ The old paths (`stations/`, `connections/`, `vehicle/`) answer with a `303` redi
     @Query("timesel") timesel: String = "departure",
     @Query("results") results: Int = 6,
     @Query("format") f: String = "json", @Query("lang") l: String = "nl"): ConnectionsDto
-// Added only if the spike in 06 shows the fallback is needed:
+// Not added: the spike in 06 showed /connections gives real delays for past times.
 @GET("v1/vehicle") suspend fun vehicle(@Query("id") id: String, @Query("date") date: String,
     @Query("format") f: String = "json", @Query("lang") l: String = "nl"): VehicleDto
 ```
@@ -52,6 +52,8 @@ The old paths (`stations/`, `connections/`, `vehicle/`) answer with a `303` redi
 ### Live Journeys for Route Detail
 
 `JourneyRepository.refresh(route)` calls `/connections` with date/time = now, `results = 6`, maps, stores the list in memory for that routeId and returns it. A request that throws leaves the previous in-memory list untouched.
+
+`JourneyRepository.journeysFrom(route, from: Instant)` does the same request and mapping for any time (also in the past), without storing the result. The background worker uses it (06).
 
 ## Open-Meteo — `https://api.open-meteo.com/`
 

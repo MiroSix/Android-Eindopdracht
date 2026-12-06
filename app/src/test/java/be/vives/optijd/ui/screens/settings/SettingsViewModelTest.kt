@@ -41,6 +41,18 @@ class SettingsViewModelTest {
     }
 
     @Test
+    fun autoLoggingSwitch_isPersistedAndShown() = runTest {
+        val viewModel = SettingsViewModel(settings, auth)
+        backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { viewModel.uiState.collect() }
+        assertEquals(true, viewModel.uiState.value.autoLoggingEnabled)
+
+        viewModel.onAutoLoggingChange(false)
+
+        assertEquals(false, settings.settings.value.autoLoggingEnabled)
+        assertEquals(false, viewModel.uiState.value.autoLoggingEnabled)
+    }
+
+    @Test
     fun signOut_signsOut() {
         SettingsViewModel(settings, auth).onSignOut()
 

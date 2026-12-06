@@ -29,6 +29,7 @@ import be.vives.optijd.ui.components.LoadingView
 import be.vives.optijd.ui.components.OpTijdButton
 import be.vives.optijd.ui.components.OpTijdCard
 import be.vives.optijd.ui.components.OpTijdSlider
+import be.vives.optijd.ui.components.SwitchRow
 import be.vives.optijd.ui.components.OpTijdTopBar
 import be.vives.optijd.ui.theme.OpTijdTheme
 import kotlin.math.roundToInt
@@ -45,18 +46,20 @@ fun SettingsScreen(viewModel: SettingsViewModel) {
             state = state,
             versionName = BuildConfig.VERSION_NAME,
             onMinTransferChange = viewModel::onMinTransferChange,
+            onAutoLoggingChange = viewModel::onAutoLoggingChange,
             onSignOut = viewModel::onSignOut,
             modifier = Modifier.padding(innerPadding),
         )
     }
 }
 
-/** Stateless Settings: minimum transfer time slider, account with logout, app version. */
+/** Stateless Settings: minimum transfer time slider, auto-logging switch, account with logout, app version. */
 @Composable
 fun SettingsContent(
     state: SettingsUiState,
     versionName: String,
     onMinTransferChange: (Int) -> Unit,
+    onAutoLoggingChange: (Boolean) -> Unit,
     onSignOut: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -97,6 +100,14 @@ fun SettingsContent(
                 Text(text = stringResource(R.string.settings_min_transfer_hint), style = typography.caption, color = colors.textSecondary)
             }
             OpTijdCard {
+                SwitchRow(
+                    text = stringResource(R.string.settings_auto_logging),
+                    checked = state.autoLoggingEnabled,
+                    onCheckedChange = onAutoLoggingChange,
+                )
+                Text(text = stringResource(R.string.settings_auto_logging_hint), style = typography.caption, color = colors.textSecondary)
+            }
+            OpTijdCard {
                 Text(text = stringResource(R.string.settings_account), style = typography.heading)
                 Text(text = stringResource(R.string.signed_in_as, state.email.orEmpty()), style = typography.body)
                 OpTijdButton(
@@ -121,9 +132,10 @@ fun SettingsContent(
 private fun SettingsContentPreview() {
     OpTijdTheme {
         SettingsContent(
-            state = SettingsUiState(isLoading = false, minTransferMinutes = 2, email = "ann@example.com"),
+            state = SettingsUiState(isLoading = false, minTransferMinutes = 2, autoLoggingEnabled = true, email = "ann@example.com"),
             versionName = "1.0",
             onMinTransferChange = {},
+            onAutoLoggingChange = {},
             onSignOut = {},
         )
     }

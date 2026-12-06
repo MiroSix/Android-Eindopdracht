@@ -17,17 +17,20 @@ For the logged-in user (no user → `Result.success()` and stop):
    - `d` is a travel day of the Route,
    - `d > lastLoggedDate` (or never logged),
    - `windowEnd(d) + 2 h ≤ now` (all trains have arrived).
-2. Fetch Journeys: `/connections` from `windowStart(d)`, `results = 6`. If the last Journey still departs before `windowEnd`, request again from that Journey's departure + 1 min. Stop when past the window or after 5 requests. Keep Journeys departing within `[windowStart, windowEnd]`.
-3. Fetch weather once per Route and date at the departure station (`past_days = 1`) and take the hour of each Journey's departure.
-4. Map each Journey to a `TripObservation` (`isManual = false`, `missedTransfer` computed with current `m`) and `insertAll` (unique key + IGNORE: no duplicates, and an existing manual or edited observation is kept).
+2. Fetch Journeys with `JourneyRepository.journeysFrom(route, from)` (`/connections` from `windowStart(d)`, `results = 6`, not kept in memory). If the last Journey still departs before `windowEnd`, request again from that Journey's departure + 1 min. Stop when past the window or after 5 requests. Keep Journeys departing within `[windowStart, windowEnd]`.
+3. Fetch weather once per Route and date at the departure station (`past_days = 1`) and take the hour of each Journey's departure. Weather is optional: when it fails, the Journeys are logged without weather (null fields) and no further weather requests are made for that date.
+4. Map each Journey to a `TripObservation` (`isManual = false`, `cancelled` = either train cancelled, `missedTransfer` computed with current `m`) and `insertAll` (unique key + IGNORE: no duplicates, and an existing manual or edited observation is kept).
 5. Set `lastLoggedDate = d`.
 
 - iRail calls are sequential with a `delay(400)` between them (≤ 3 req/s).
-- A failure for one Route is logged and skipped (that date is retried next run because `lastLoggedDate` is not updated). Network errors for all Routes → `Result.retry()`.
+- A failure for one Route is logged and skipped (that date is retried next run because `lastLoggedDate` is not updated); yesterday is done before today and a failure stops that Route, so `lastLoggedDate` never skips an unlogged day. Network errors (`IOException`) for all Routes that had a date to log → `Result.retry()`.
+- The use case returns `RecordResult(failures, retry)`; the worker writes each failure to Logcat (the domain layer has no Android logging) and maps `retry` to `Result.retry()` / `Result.success()`.
 
 ## Verification spike (do first)
 
-Before building the worker, verify manually that `/connections` with a past date/time (earlier today and yesterday) returns **real delays**. If it does not:
+**Outcome (2026-12-06): passed, no fallback needed.** `/connections` Brugge → Brussel-Zuid with yesterday 08:00 returned delays of 60–780 s on several trains, and with today 07:00 (earlier the same day) also non-zero delays. Past dates/times give real delays, so the worker uses `/connections` only; `/vehicle` is not added.
+
+Original plan, kept for reference: Before building the worker, verify manually that `/connections` with a past date/time (earlier today and yesterday) returns **real delays**. If it does not:
 
 - **Fallback:** use `/connections` only to find the train numbers and scheduled times, then call `/vehicle?id=…&date=…` per train and read the delays at the departure / transfer / destination stops. Record the outcome of the spike in this spec.
 

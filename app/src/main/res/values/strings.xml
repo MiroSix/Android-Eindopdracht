@@ -195,6 +195,8 @@
     <string name="settings_title">Instellingen</string>
     <string name="settings_min_transfer">Minimale overstaptijd</string>
     <string name="settings_min_transfer_hint">Zoveel minuten heb je minstens nodig om over te stappen.</string>
+    <string name="settings_auto_logging">Ritten automatisch loggen</string>
+    <string name="settings_auto_logging_hint">Elk uur logt OpTijd op de achtergrond alle treinen van gisteren en vandaag in het vertrekvenster van je trajecten.</string>
     <string name="settings_account">Account</string>
     <string name="settings_version">Versie %1$s</string>
     <string name="signed_in_as">Ingelogd als %1$s</string>

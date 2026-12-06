@@ -25,11 +25,13 @@ import be.vives.optijd.data.repository.WeatherRepository
 import be.vives.optijd.data.repository.WeatherRepositoryImpl
 import be.vives.optijd.data.settings.SettingsRepository
 import be.vives.optijd.data.settings.SettingsRepositoryImpl
+import be.vives.optijd.data.worker.WorkScheduler
 import be.vives.optijd.domain.risk.ChronicLatenessCalculator
 import be.vives.optijd.domain.risk.LiveDelayEstimator
 import be.vives.optijd.domain.risk.TransferRiskCalculator
 import be.vives.optijd.domain.risk.WeatherImpactCalculator
 import be.vives.optijd.domain.usecase.GetSafestDepartureUseCase
+import be.vives.optijd.domain.usecase.RecordTripObservationsUseCase
 import com.google.firebase.Firebase
 import com.google.firebase.auth.auth
 import com.squareup.moshi.Moshi
@@ -96,4 +98,16 @@ class AppContainer(context: Context) {
             clock = clock,
         )
     }
+
+    /** Background logging (spec 06): the job the TripLoggingWorker runs, and its on/off switch. */
+    val recordTripObservations = RecordTripObservationsUseCase(
+        authRepository = authRepository,
+        routeRepository = routeRepository,
+        tripObservationRepository = tripObservationRepository,
+        journeyRepository = journeyRepository,
+        weatherRepository = weatherRepository,
+        settingsRepository = settingsRepository,
+        clock = clock,
+    )
+    val workScheduler = WorkScheduler(context.applicationContext)
 }
