@@ -179,6 +179,19 @@ class GetSafestDepartureUseCaseTest {
     }
 
     @Test
+    fun weatherStep_enoughWeatherHistoryButEmptyHourSlot_isSkipped() {
+        // Route: 5 rainy and 5 dry trips, all in the 08:00 slot; the departure is in the empty 07:00 slot.
+        val observations = (1..5).map { obs(precipitation = 2.0, scheduledDeparture = day(it, "08:42")) } +
+            (6..10).map { obs(precipitation = 0.0, scheduledDeparture = day(it, "08:42")) }
+        val journey = journey("IC1832", "2026-12-04T07:42", departureDelay = 0, transferTime = 6)
+
+        val breakdown = useCase(transferRoute, listOf(journey), observations, { rain }, m = 2).risks.single().breakdown!!
+
+        assertEquals(SkipReason.TOO_LITTLE_DATA, (breakdown.weather as StepResult.Skipped).reason)
+        assertNull(breakdown.finalRisk)
+    }
+
+    @Test
     fun finalRisk_isCappedAt100Percent() {
         // Slot: 10 × IC 1832 all missed and late; route: 10 more on-time trips of another train.
         // Step 1: 11/12; live (+0, α 0.5): 11/22; c = 0.5 → (0.5·11/12 + 0.5·0.5) · 1.5 ≈ 1.06 → 1.0.

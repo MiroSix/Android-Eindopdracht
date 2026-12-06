@@ -41,7 +41,14 @@ Fonts: [Sansita](https://fonts.google.com/specimen/Sansita) and [Mulish](https:/
 ## Tests
 
 ```
-./gradlew test                 # unit tests
+./gradlew test                 # unit tests (no network needed)
 ./gradlew connectedAndroidTest # Room DAO tests (device/emulator)
-./gradlew koverHtmlReport      # coverage report
+./gradlew koverHtmlReport      # coverage report → app/build/reports/kover/html
 ```
+
+- **Unit tests** (`app/src/test`): every risk engine calculator, including the worked example of [spec 03](docs/specs/03-risk-engine.md); the use cases (safest Departure, background logging); every ViewModel; the iRail and Open-Meteo repositories against **MockWebServer** with trimmed real JSON responses in `src/test/resources`.
+- **Hand-written fakes** for the repositories (`src/test/.../fake`) instead of a mocking library; connectivity is a `MutableStateFlow<Boolean>`; time comes from a fixed `Clock` in Europe/Brussels.
+- **Instrumented tests** (`app/src/androidTest`): Room DAOs on an in-memory database — cascade delete, foreign key `RESTRICT` on Station, duplicate Trip Observations, and every query scoped to the user.
+- **Coverage** (Kover): the target is ≥ 80 % line coverage on the `domain` package; it is currently about 99 % (the only missed lines are constant declarations). There is no target for the UI.
+
+Test plan: [spec 07](docs/specs/07-testing.md).
